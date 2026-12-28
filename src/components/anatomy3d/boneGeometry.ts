@@ -22,7 +22,6 @@ export interface BoneAssembly {
   comminutionGroup: THREE.Group;
   fractureEdgeMeshes: THREE.Mesh[];
   corticalMeshes: THREE.Mesh[];
-  intactCompanionMeshes?: THREE.Mesh[];
   cutawayCoreMeshes: THREE.Mesh[];
   physisMeshes: THREE.Mesh[];
   cartilageMeshes: THREE.Mesh[];
@@ -69,24 +68,20 @@ export function buildBoneAssembly(
   root.add(proximalGroup, distalGroup, companionGroup, comminutionGroup);
 
   const corticalMeshes: THREE.Mesh[] = [];
-  const intactCompanionMeshes: THREE.Mesh[] = [];
   const cutawayCoreMeshes: THREE.Mesh[] = [];
   const fractureEdgeMeshes: THREE.Mesh[] = [];
   const physisMeshes: THREE.Mesh[] = [];
   const cartilageMeshes: THREE.Mesh[] = [];
 
   const addCortical = (parent: THREE.Group, geo: THREE.BufferGeometry, pos: [number, number, number] = [0, 0, 0], rot: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]) => {
-    const isIntactCompanion = parent === companionGroup;
-    const m = new THREE.Mesh(geo, isIntactCompanion ? materials.intactGhost : materials.cortical);
+    const m = new THREE.Mesh(geo, materials.cortical);
     m.position.set(...pos);
     m.rotation.set(...rot);
     m.scale.set(...scale);
-    m.castShadow = !isIntactCompanion;
-    m.receiveShadow = !isIntactCompanion;
-    if (isIntactCompanion) m.renderOrder = 2;
+    m.castShadow = true;
+    m.receiveShadow = true;
     parent.add(m);
-    if (isIntactCompanion) intactCompanionMeshes.push(m);
-    else corticalMeshes.push(m);
+    corticalMeshes.push(m);
     return m;
   };
 
@@ -102,15 +97,12 @@ export function buildBoneAssembly(
   };
 
   const addCartilage = (parent: THREE.Group, geo: THREE.BufferGeometry, pos: [number, number, number] = [0, 0, 0], rot: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]) => {
-    const isIntactCompanion = parent === companionGroup;
-    const m = new THREE.Mesh(geo, isIntactCompanion ? materials.intactGhost : materials.cartilage);
+    const m = new THREE.Mesh(geo, materials.cartilage);
     m.position.set(...pos);
     m.rotation.set(...rot);
     m.scale.set(...scale);
-    if (isIntactCompanion) m.renderOrder = 2;
     parent.add(m);
-    if (isIntactCompanion) intactCompanionMeshes.push(m);
-    else cartilageMeshes.push(m);
+    cartilageMeshes.push(m);
     return m;
   };
 
@@ -601,9 +593,6 @@ export function buildBoneAssembly(
     for (const m of physisMeshes) {
       m.material = mode === 'xray' ? mats.xrayEdge : mats.physis;
     }
-    for (const m of intactCompanionMeshes) {
-      m.material = mats.intactGhost;
-    }
   };
 
   return {
@@ -614,7 +603,6 @@ export function buildBoneAssembly(
     comminutionGroup,
     fractureEdgeMeshes,
     corticalMeshes,
-    intactCompanionMeshes,
     cutawayCoreMeshes,
     physisMeshes,
     cartilageMeshes,

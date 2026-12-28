@@ -263,7 +263,6 @@ export function buildRealBoneAssembly(
   root.add(proximalGroup, distalGroup, companionGroup, comminutionGroup);
 
   const corticalMeshes: THREE.Mesh[] = [];
-  const intactCompanionMeshes: THREE.Mesh[] = [];
   const cutawayCoreMeshes: THREE.Mesh[] = [];
   const fractureEdgeMeshes: THREE.Mesh[] = [];
   const fractureCapMeshes: THREE.Mesh[] = [];
@@ -644,14 +643,12 @@ export function buildRealBoneAssembly(
       }
     }
 
-    // Non-fractured companion bone -> translucent ghost silhouette outline so fractured bone(s) stand out
-    const mesh = new THREE.Mesh(comp.geometry.clone(), materials.intactGhost);
+    const mesh = new THREE.Mesh(comp.geometry.clone(), materials.cortical);
     mesh.name = comp.name;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.renderOrder = 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     companionGroup.add(mesh);
-    intactCompanionMeshes.push(mesh);
+    corticalMeshes.push(mesh);
   }
 
   // Comminution butterfly / cortical wedge shards tucked close to the fracture zone
@@ -737,9 +734,6 @@ export function buildRealBoneAssembly(
     for (const m of cartilageMeshes) {
       m.material = mode === 'xray' ? mats.xray : mats.cartilage;
     }
-    for (const m of intactCompanionMeshes) {
-      m.material = mats.intactGhost;
-    }
   };
 
   return {
@@ -760,7 +754,6 @@ export function buildRealBoneAssembly(
       comminutionGroup,
       fractureEdgeMeshes,
       corticalMeshes,
-      intactCompanionMeshes,
       cutawayCoreMeshes,
       physisMeshes,
       cartilageMeshes,

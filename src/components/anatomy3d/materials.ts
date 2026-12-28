@@ -125,8 +125,6 @@ export interface AnatomyMaterials {
   fractureEdge: THREE.MeshStandardMaterial;
   xray: THREE.ShaderMaterial;
   xrayEdge: THREE.ShaderMaterial;
-  /** Translucent silhouette contour outline for unfractured companion bones */
-  intactGhost: THREE.ShaderMaterial;
   artery: THREE.MeshStandardMaterial;
   nerve: THREE.MeshStandardMaterial;
   ligament: THREE.MeshStandardMaterial;
@@ -278,48 +276,6 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     side: THREE.DoubleSide,
   });
 
-  // Translucent silhouette-line shader for intact adjacent bones so fractured bone(s) pop clearly
-  const intactGhost = new THREE.ShaderMaterial({
-    uniforms: {
-      uColor: { value: new THREE.Color(isDark ? 0x94b8d8 : 0x334155) },
-      uRimOpacity: { value: isDark ? 0.72 : 0.66 },
-      uFillOpacity: { value: isDark ? 0.04 : 0.03 },
-    },
-    vertexShader: `
-      varying vec3 vNormal;
-      varying vec3 vViewDir;
-      void main() {
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        vNormal = normalize(normalMatrix * normal);
-        vViewDir = normalize(-mvPosition.xyz);
-        gl_Position = projectionMatrix * mvPosition;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uRimOpacity;
-      uniform float uFillOpacity;
-      varying vec3 vNormal;
-      varying vec3 vViewDir;
-      void main() {
-        float ndotv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-        float edge = 1.0 - ndotv;
-        float silhouette = smoothstep(0.42, 0.88, edge);
-        float fineRim = pow(edge, 2.8);
-        float alpha = clamp(
-          uFillOpacity + silhouette * uRimOpacity * 0.65 + fineRim * uRimOpacity * 0.55,
-          0.0,
-          0.82
-        );
-        gl_FragColor = vec4(uColor, alpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.FrontSide,
-    blending: THREE.NormalBlending,
-  });
-
   const artery = new THREE.MeshStandardMaterial({
     color: 0xd63638,
     emissive: new THREE.Color(0x7a1216),
@@ -377,7 +333,6 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     fractureEdge,
     xray,
     xrayEdge,
-    intactGhost,
     artery,
     nerve,
     ligament,
@@ -396,7 +351,6 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     fractureEdge,
     xray,
     xrayEdge,
-    intactGhost,
     artery,
     nerve,
     ligament,
