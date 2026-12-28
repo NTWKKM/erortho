@@ -185,6 +185,9 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
 
   'adult-olecranon': {
     archetype: 'olecranon',
+    cameraViews: {
+      orbit: { pos: [-3.4, 0.85, -2.9], target: [0, 0.05, 0] },
+    },
     neurovascular: [
       {
         label: 'Ulnar nerve',
@@ -412,11 +415,11 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'gt', text: 'Greater Trochanter', position: [0.68, 0.56, 0], tone: 'anatomy' },
     ],
     subtypes: {
-      'garden-1': sub(0.45, [0, 0.04, 0], [0, 0, 0.08], 'cannulated-screws'),
-      'garden-2': sub(0.45, [0.02, 0.02, 0], [0, 0, 0.02], 'cannulated-screws'),
-      'garden-3': sub(0.45, [0.16, 0.24, 0.06], [0, 0, -0.22], 'arthroplasty'),
-      'garden-4': sub(0.45, [0.28, 0.48, 0.14], [0.12, 0.18, -0.36], 'arthroplasty'),
-      'pauwels-3': sub(0.45, [0.18, 0.36, 0.08], [0, 0, -0.26], 'plate-screws', { fractureAngleZ: 1.18 }),
+      'garden-1': sub(0.72, [0, 0.04, 0], [0, 0, 0.08], 'cannulated-screws', { fractureAngleZ: -0.55 }),
+      'garden-2': sub(0.72, [0.02, 0.02, 0], [0, 0, 0.02], 'cannulated-screws', { fractureAngleZ: -0.55 }),
+      'garden-3': sub(0.72, [0.16, 0.24, 0.06], [0, 0, -0.22], 'arthroplasty', { fractureAngleZ: -0.55 }),
+      'garden-4': sub(0.72, [0.28, 0.48, 0.14], [0.12, 0.18, -0.36], 'arthroplasty', { fractureAngleZ: -0.55 }),
+      'pauwels-3': sub(0.72, [0.18, 0.36, 0.08], [0, 0, -0.26], 'plate-screws', { fractureAngleZ: -1.15 }),
     },
   },
 
@@ -439,10 +442,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'lt', text: 'Lesser Troch (Iliopsoas)', position: [-0.38, -0.34, -0.18], tone: 'fracture' },
     ],
     subtypes: {
-      'stable-31a1': sub(0.08, [0.06, 0.1, 0], [0, 0, -0.1], 'plate-screws'),
-      'unstable-31a2': sub(0.08, [0.18, 0.28, 0.06], [0.08, 0, -0.26], 'im-nail', { comminution: 3 }),
-      'reverse-obliquity-31a3': sub(0.08, [-0.26, 0.26, 0.08], [0, 0, 0.26], 'im-nail', { fractureAngleZ: 0.78 }),
-      'subtroch-extension': sub(-0.22, [0.22, 0.36, 0.14], [0.22, 0, -0.28], 'im-nail', { comminution: 3 }),
+      'stable-31a1': sub(0.36, [0.06, 0.1, 0], [0, 0, -0.1], 'plate-screws', { fractureAngleZ: -0.52 }),
+      'unstable-31a2': sub(0.36, [0.18, 0.28, 0.06], [0.08, 0, -0.26], 'im-nail', { comminution: 3, fractureAngleZ: -0.52 }),
+      'reverse-obliquity-31a3': sub(0.28, [-0.26, 0.26, 0.08], [0, 0, 0.26], 'im-nail', { fractureAngleZ: 0.65 }),
+      'subtroch-extension': sub(-0.18, [0.22, 0.36, 0.14], [0.22, 0, -0.28], 'im-nail', { comminution: 3 }),
     },
   },
 
@@ -481,12 +484,15 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
 
   'adult-tibial-plateau': {
     archetype: 'tibial-plateau',
+    cameraViews: {
+      orbit: { pos: [2.6, 0.9, 5.1], target: [0, 0.0, 0] },
+    },
     neurovascular: [
       {
         label: 'Common peroneal nerve',
         kind: 'nerve',
-        points: [[0.72, 1.05, -0.25], [0.88, 0.45, -0.22], [0.9, -0.35, 0.1]],
-        radius: 0.04,
+        points: [[-0.42, 0.45, -0.28], [-0.52, -0.05, -0.22], [-0.48, -0.65, 0.08]],
+        radius: 0.036,
       },
       {
         label: 'Popliteal artery',
@@ -496,19 +502,19 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Valgus / axial impaction', origin: [0.35, 1.25, 0], direction: [-0.25, -0.85, 0] },
+      { label: 'Valgus / axial impaction', origin: [-0.28, 0.55, 0], direction: [0.18, -0.85, 0] },
     ],
     labels: [
-      { id: 'cpn', text: 'Peroneal n.', position: [1.14, 0.45, -0.18], tone: 'risk' },
-      { id: 'pop', text: 'Popliteal a.', position: [-0.24, 0.25, -0.54], tone: 'risk' },
+      { id: 'cpn', text: 'Peroneal n.', position: [-0.78, -0.05, -0.18], tone: 'risk' },
+      { id: 'pop', text: 'Popliteal a.', position: [0.24, 0.25, -0.54], tone: 'risk' },
     ],
     subtypes: {
-      'schatzker-1': sub(0.25, [0.16, -0.06, 0], [0, 0, -0.14], 'cannulated-screws', { intraArticularSplit: true }),
-      'schatzker-2': sub(0.25, [0.22, -0.14, 0], [0, 0, -0.18], 'plate-screws', { intraArticularSplit: true, comminution: 2 }),
-      'schatzker-3': sub(0.25, [0.06, -0.18, 0], [0, 0, 0], 'plate-screws'),
-      'schatzker-4': sub(0.25, [-0.22, -0.18, 0.04], [0, 0, 0.22], 'plate-screws', { intraArticularSplit: true }),
-      'schatzker-5': sub(0.25, [0.18, -0.16, 0.06], [0.08, 0, -0.16], 'plate-screws', { intraArticularSplit: true, comminution: 3 }),
-      'schatzker-6': sub(0.18, [0.24, -0.26, 0.1], [0.14, 0, -0.24], 'ex-fix', { intraArticularSplit: true, comminution: 4 }),
+      'schatzker-1': sub(0.15, [-0.14, -0.06, 0], [0, 0, 0.14], 'cannulated-screws', { intraArticularSplit: true, fractureAngleZ: 0.95 }),
+      'schatzker-2': sub(0.15, [-0.18, -0.14, 0], [0, 0, 0.18], 'plate-screws', { intraArticularSplit: true, comminution: 2, fractureAngleZ: 0.9 }),
+      'schatzker-3': sub(0.15, [-0.06, -0.16, 0], [0, 0, 0], 'plate-screws', { fractureAngleZ: 0.65 }),
+      'schatzker-4': sub(0.15, [0.18, -0.16, 0.04], [0, 0, -0.2], 'plate-screws', { intraArticularSplit: true, fractureAngleZ: -0.95 }),
+      'schatzker-5': sub(0.12, [0.16, -0.16, 0.06], [0.08, 0, -0.16], 'plate-screws', { intraArticularSplit: true, comminution: 3 }),
+      'schatzker-6': sub(-0.08, [0.22, -0.24, 0.1], [0.14, 0, -0.24], 'ex-fix', { intraArticularSplit: true, comminution: 4 }),
     },
   },
 
@@ -612,6 +618,9 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
   'peds-physeal': {
     archetype: 'physeal-long-bone',
     isPediatric: true,
+    cameraViews: {
+      orbit: { pos: [2.5, 0.45, 5.0], target: [0, -0.35, 0] },
+    },
     neurovascular: [
       {
         label: 'Perichondrial vessels',

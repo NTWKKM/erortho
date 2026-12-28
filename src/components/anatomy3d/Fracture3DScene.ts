@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildBoneAssembly, type BoneAssembly } from './boneGeometry';
+import {
+  buildRealBoneAssembly,
+  loadAnatomicalArchetype,
+} from './anatomicalMeshLoader';
 import { buildFixationHardware } from './hardwareGeometry';
 import { createAnatomyMaterials, type AnatomyMaterials } from './materials';
 import type {
@@ -23,6 +27,7 @@ export interface Fracture3DSceneOptions {
   isDark: boolean;
   onProjectedLabels?: (labels: ProjectedLabel[]) => void;
   onWebGLContextLost?: () => void;
+  onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
 }
 
 const DEFAULT_CAMERA_VIEWS: Record<CameraPreset, { pos: Vec3; target: Vec3 }> = {
@@ -64,6 +69,8 @@ export class Fracture3DScene {
   private arteryMeshes: THREE.Mesh[] = [];
   private labelAnchors: AnatomyLabelAnchor[] = [];
   private onProjectedLabels?: (labels: ProjectedLabel[]) => void;
+  private onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
+  private loadToken = 0;
   private projVec = new THREE.Vector3();
 
   private ambientLight: THREE.AmbientLight;
@@ -76,6 +83,7 @@ export class Fracture3DScene {
     this.container = container;
     this.isDark = options.isDark;
     this.onProjectedLabels = options.onProjectedLabels;
+    this.onAnatomySourceChange = options.onAnatomySourceChange;
 
     this.scene = new THREE.Scene();
 
@@ -190,10 +198,33 @@ export class Fracture3DScene {
     oldMats.dispose();
   }
 
+  private rebuildProceduralNeurovascular(
+    topic: Topic3DConfig,
+    skipArteries = false,
+  ): void {
+    for (const nv of topic.neurovascular) {
+      if (skipArteries && nv.kind === 'artery') continue;
+      const curve = new THREE.CatmullRomCurve3(
+        nv.points.map((p) => new THREE.Vector3(...p)),
+      );
+      const geo = new THREE.TubeGeometry(curve, 28, nv.radius, 10, false);
+      const mat =
+        nv.kind === 'artery'
+          ? this.materials.artery
+          : nv.kind === 'nerve'
+            ? this.materials.nerve
+            : this.materials.ligament;
+      const mesh = new THREE.Mesh(geo, mat);
+      this.neurovascularGroup.add(mesh);
+      if (nv.kind === 'artery') this.arteryMeshes.push(mesh);
+    }
+  }
+
   public setFracture(topic: Topic3DConfig, profile: Subtype3DProfile): void {
     this.currentTopic = topic;
     this.currentProfile = profile;
     this.labelAnchors = topic.labels;
+    const token = ++this.loadToken;
 
     // Clear previous bone assembly & overlays
     if (this.boneAssembly) {
@@ -214,7 +245,7 @@ export class Fracture3DScene {
     this.clearGroup(this.forceArrowsGroup);
     this.arteryMeshes = [];
 
-    // Build bone assembly
+    // Build instant procedural bone assembly (seamless fallback & zero blank frame)
     this.boneAssembly = buildBoneAssembly(
       topic.archetype,
       profile,
@@ -223,6 +254,7 @@ export class Fracture3DScene {
     );
     this.boneAssembly.applyRenderMode(this.renderMode, this.materials);
     this.rootGroup.add(this.boneAssembly.root);
+    this.onAnatomySourceChange?.('procedural');
 
     // Build fixation hardware
     this.hardwareGroup = buildFixationHardware(
@@ -234,22 +266,51 @@ export class Fracture3DScene {
     this.hardwareGroup.visible = this.showFixation && profile.fixation !== 'none';
     this.rootGroup.add(this.hardwareGroup);
 
-    // Build neurovascular structures at risk
-    for (const nv of topic.neurovascular) {
-      const curve = new THREE.CatmullRomCurve3(
-        nv.points.map((p) => new THREE.Vector3(...p)),
+    // Build procedural neurovascular structures at risk
+    this.rebuildProceduralNeurovascular(topic, false);
+
+    // Asynchronously upgrade to real BodyParts3D GLB anatomy when available
+    void loadAnatomicalArchetype(topic.archetype).then((loaded) => {
+      if (this.disposed || token !== this.loadToken || !loaded) return;
+
+      const built = buildRealBoneAssembly(
+        loaded,
+        topic.archetype,
+        profile,
+        Boolean(topic.isPediatric),
+        this.materials,
       );
-      const geo = new THREE.TubeGeometry(curve, 28, nv.radius, 10, false);
-      const mat =
-        nv.kind === 'artery'
-          ? this.materials.artery
-          : nv.kind === 'nerve'
-            ? this.materials.nerve
-            : this.materials.ligament;
-      const mesh = new THREE.Mesh(geo, mat);
-      this.neurovascularGroup.add(mesh);
-      if (nv.kind === 'artery') this.arteryMeshes.push(mesh);
-    }
+
+      if (this.boneAssembly) {
+        this.rootGroup.remove(this.boneAssembly.root);
+        this.boneAssembly.root.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
+        });
+      }
+
+      this.boneAssembly = built.assembly;
+      this.boneAssembly.applyRenderMode(this.renderMode, this.materials);
+      this.rootGroup.add(this.boneAssembly.root);
+
+      // Replace procedural arteries with real BodyParts3D arterial meshes while keeping
+      // clinically critical peripheral nerve paths (median, ulnar, radial, peroneal)
+      if (built.arteryMeshes.length > 0 || built.nerveMeshes.length > 0) {
+        this.clearGroup(this.neurovascularGroup);
+        this.arteryMeshes = [];
+        for (const a of built.arteryMeshes) {
+          this.neurovascularGroup.add(a);
+          this.arteryMeshes.push(a);
+        }
+        for (const n of built.nerveMeshes) {
+          this.neurovascularGroup.add(n);
+        }
+        this.rebuildProceduralNeurovascular(topic, built.arteryMeshes.length > 0);
+        this.neurovascularGroup.visible = this.renderMode !== 'xray';
+      }
+
+      this.applyDisplacement(this.showFixation ? 0 : this.currentDisplacement);
+      this.onAnatomySourceChange?.('real');
+    });
 
     // Build deforming force arrows
     const forces = profile.deformingForces ?? topic.defaultDeformingForces;

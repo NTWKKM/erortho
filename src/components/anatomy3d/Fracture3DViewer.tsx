@@ -72,6 +72,7 @@ export function Fracture3DViewer({
   const [showLabels, setShowLabels] = useState<boolean>(!compact);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
+  const [anatomySource, setAnatomySource] = useState<'real' | 'procedural'>('procedural');
 
   const { topicConfig, subtypeProfile } = useMemo(
     () => getFracture3DConfig(fractureId, subtypeId),
@@ -88,6 +89,7 @@ export function Fracture3DViewer({
       scene = new Fracture3DScene(el, {
         isDark,
         onWebGLContextLost: () => setWebglError(true),
+        onAnatomySourceChange: (src) => setAnatomySource(src),
         onProjectedLabels: (projected: ProjectedLabel[]) => {
           for (const item of projected) {
             const node = labelElsRef.current[item.id];
@@ -370,6 +372,14 @@ export function Fracture3DViewer({
             <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-300">
               <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
               Physis
+            </span>
+          )}
+          {anatomySource === 'real' && (
+            <span
+              className="ml-auto rounded bg-emerald-500/12 px-1.5 py-0.5 text-[8.5px] font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+              title="3D bone and arterial meshes adapted from BodyParts3D 4.0 (DBCLS) via ashemag/human-atlas under CC BY 4.0"
+            >
+              BodyParts3D · CC-BY-4.0
             </span>
           )}
         </div>

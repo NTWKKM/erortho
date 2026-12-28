@@ -60,7 +60,7 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 - **Context:** The application is deployed to GitHub Pages under a repository subpath (`/erortho/`) while also needing to run identically at root (`/`) during local `vite` / `vite preview` sessions or if mirrored to an intranet folder or custom domain.
 - **Decision:**
   1. Set `base: './'` in `vite.config.ts` and resolve all dynamic `/xrays/...` paths through `resolveAssetUrl()` using `import.meta.env.BASE_URL`.
-  2. Implement a zero-dependency vanilla Service Worker (`public/sw.js`, cache `er-ortho-shell-v3`) using **network-first** for HTML navigations and **cache-first with runtime write-through** for same-origin static assets (`JS`, `CSS`, `.webp`).
+  2. Implement a zero-dependency vanilla Service Worker (`public/sw.js`, cache `er-ortho-shell-v4`) using **network-first** for HTML navigations and **cache-first with runtime write-through** for same-origin static assets (`JS`, `CSS`, `.webp`, `.glb`).
 - **Rationale:**
   - Relative asset paths avoid hardcoding `/erortho/` in source files or needing separate build configurations per environment.
   - Runtime cache-first on `.webp` films avoids downloading all 198 radiographs (`3.37 MB`) upfront on first visit while permanently caching every viewed film for subsequent offline use.
@@ -81,6 +81,19 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
   - Semantic `--status-*` pairs (`nonop` green, `relative` amber, `op` crimson, `alert` red) automatically adjust contrast ratios across light and dark surfaces without duplicating Tailwind `dark:` classes on every badge.
 - **Trade-offs & Consequences:**
   - Components primarily use Tailwind utility classes referencing `var(--token)` CSS variables, while `Fracture3DScene` mirrors Light / PACS Dark mode via `setTheme(isDark)` updating lighting exposure and material colors.
+
+---
+
+## ADR-006: Hybrid Real-Anatomy `.glb` (BodyParts3D 4.0) + Runtime Mesh Plane-Splitting
+
+- **Context:** Procedural cylinder/ellipsoid bones communicate biomechanics well, but authentic cortical contours (e.g., radial styloid, femoral neck/calcar, ankle mortise, humeral trochlea/capitellum, scaphoid waist) and local arterial anatomy significantly improve rapid bedside spatial recognition—without sacrificing offline PWA guarantees, sub-second load times, or dynamic 133-subtype fracture animations.
+- **Decision:** Extract region-cropped, normalized glTF 2.0 (`.glb`) assemblies (primary bone, articulating companion bones, and local arterial meshes) from `ashemag/human-atlas` (BodyParts3D 4.0, CC BY 4.0) via `scripts/extract-anatomy-glb.mjs` into `public/models/anatomy/<archetype>.glb`, loaded on-demand via Three.js's built-in `GLTFLoader` (`anatomicalMeshLoader.ts`) and split at runtime along each subtype's `fracturePlaneY` / `fractureAngleZ` via `splitGeometryByPlane()` (`meshSplitter.ts`). All **19/19 `BoneArchetype`s** (`2.1 MB` total across 29 topics / 133 subtypes) ship real BodyParts3D `.glb` assets with instant procedural rendering on initial frame and automatic fallback on load failure.
+- **Rationale:**
+  - Keeps **zero new runtime npm dependencies** (`GLTFLoader` is already bundled inside `three`) and adds only `~2.1 MB` of lazy-loaded static assets cached offline by `public/sw.js`.
+  - CPU triangle-plane splitting on decimated BodyParts3D meshes (`0.8k–9.6k` tris) runs in `< 5 ms`, producing genuine separate `proximalGroup` and `distalGroup` `BufferGeometry` instances that work natively with `Cutaway`, `X-ray` Fresnel shaders, and `Reduce & Fix` without WebGL clipping-plane shader conflicts.
+  - Preserves BodyParts3D CC BY 4.0 attribution in `public/ATTRIBUTION.md`, `README.md`, and the `Fracture3DViewer` footer badge.
+- **Trade-offs & Consequences:**
+  - BodyParts3D 4.0 provides skeletal and arterial meshes but not peripheral limb nerves (median/ulnar/radial/peroneal), so `Fracture3DScene` pairs real BodyParts3D arteries with procedural peripheral nerve paths and procedural pediatric physes/fixation implants.
 
 ---
 

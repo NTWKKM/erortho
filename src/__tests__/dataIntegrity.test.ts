@@ -9,6 +9,7 @@ import {
   FRACTURE_3D_CONFIGS,
   getFracture3DConfig,
 } from '../components/anatomy3d/fractureConfigs';
+import { PILOT_REAL_ARCHETYPES } from '../components/anatomy3d/anatomicalMeshLoader';
 import { FRACTURE_TOPICS, getFractureById } from '../data/index';
 import { getSubtypeXrays } from '../data/xrays/index';
 import { ALL_FRACTURE_IDS, type XraySource } from '../types/fracture';
@@ -214,5 +215,25 @@ describe('FRACTURE_TOPICS data integrity', () => {
 
     expect(subtypeCount).toBe(133);
     expect(totalImages).toBeGreaterThanOrEqual(133);
+  });
+
+  it('ships valid binary glTF 2.0 (.glb) anatomy assets for all 19 BoneArchetypes', () => {
+    expect(PILOT_REAL_ARCHETYPES.length).toBe(19);
+
+    for (const archetype of PILOT_REAL_ARCHETYPES) {
+      const filePath = path.join(PUBLIC_DIR, 'models', 'anatomy', `${archetype}.glb`);
+      expect(fs.existsSync(filePath), `Missing anatomy GLB: ${filePath}`).toBe(true);
+
+      const stat = fs.statSync(filePath) as { size: number };
+      expect(stat.size, `${archetype}.glb must be > 4 KB`).toBeGreaterThan(4096);
+      expect(stat.size, `${archetype}.glb must stay under 1.5 MB`).toBeLessThan(1_500_000);
+
+      const header = fs.readFileSync(filePath) as {
+        subarray: (s: number, e: number) => { toString: (enc: string) => string };
+      };
+      expect(header.subarray(0, 4).toString('ascii'), `${archetype}.glb missing glTF magic`).toBe(
+        'glTF',
+      );
+    }
   });
 });
