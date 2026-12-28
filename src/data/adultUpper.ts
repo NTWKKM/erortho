@@ -1,6 +1,6 @@
-import type { FractureTopic } from '../types/fracture';
+import type { RawFractureTopic } from '../types/fracture';
 
-export const ADULT_UPPER_TOPICS: FractureTopic[] = [
+export const ADULT_UPPER_TOPICS: RawFractureTopic[] = [
   {
     id: 'adult-clavicle',
     name: 'Clavicle Fracture',

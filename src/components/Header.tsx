@@ -75,22 +75,22 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-3">
         {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white shadow-sm">
-            <Bone className="h-5 w-5" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white shadow-sm sm:h-9 sm:w-9">
+            <Bone className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-base font-bold tracking-tight text-[var(--text-primary)] sm:text-lg">
+              <h1 className="truncate text-sm font-bold tracking-tight text-[var(--text-primary)] sm:text-lg">
                 ER Ortho Trauma Atlas
               </h1>
               <span className="hidden rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-primary)] sm:inline-flex">
                 Orthobullets-Aligned · Offline PWA
               </span>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="hidden text-[11px] text-[var(--text-muted)] sm:block">
               Rapid bedside classification, radiographic limits &amp; operative decision support
             </p>
           </div>
@@ -116,7 +116,7 @@ export function Header({
               onFocus={() => setIsOpen(true)}
               placeholder="Search bone, eponym, or classification..."
               aria-label="Search fractures"
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] py-2 pl-9 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] py-1.5 pl-9 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 sm:py-2"
             />
             {query && (
               <button

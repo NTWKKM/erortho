@@ -110,6 +110,15 @@ export interface DecisionCriterion {
   rationale: string;
 }
 
+export type AppViewMode = 'quick' | 'atlas';
+
+export interface QuickAction {
+  splint: string;
+  nvCheck: string;
+  consultTrigger: string;
+  erPearl: string;
+}
+
 export interface FractureTopic {
   id: FractureId;
   name: string;
@@ -120,6 +129,7 @@ export interface FractureTopic {
   orthobulletsUrl: string;
   summary: string;
   epidemiology: string;
+  quickAction: QuickAction;
   redFlags: {
     urgentConsult: string[];
     neurovascularExam: string[];
@@ -147,3 +157,5 @@ export interface FractureTopic {
     complications: string[];
   };
 }
+
+export type RawFractureTopic = Omit<FractureTopic, 'quickAction'>;

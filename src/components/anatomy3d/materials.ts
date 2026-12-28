@@ -119,10 +119,14 @@ export interface AnatomyMaterials {
   corticalCutaway: THREE.MeshStandardMaterial;
   cartilage: THREE.MeshPhysicalMaterial;
   trabecular: THREE.MeshStandardMaterial;
+  /** Exposed spongy cancellous bone cross-section on fracture end-caps */
+  fractureCore: THREE.MeshStandardMaterial;
   physis: THREE.MeshPhysicalMaterial;
   fractureEdge: THREE.MeshStandardMaterial;
   xray: THREE.ShaderMaterial;
   xrayEdge: THREE.ShaderMaterial;
+  /** Translucent silhouette contour outline for unfractured companion bones */
+  intactGhost: THREE.ShaderMaterial;
   artery: THREE.MeshStandardMaterial;
   nerve: THREE.MeshStandardMaterial;
   ligament: THREE.MeshStandardMaterial;
@@ -138,19 +142,21 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
   const cortical = new THREE.MeshStandardMaterial({
     map: tex.corticalMap,
     bumpMap: tex.corticalBump,
-    bumpScale: 0.025,
-    color: isDark ? 0xebe3d5 : 0xf4eee2,
-    roughness: 0.62,
+    bumpScale: 0.032,
+    color: isDark ? 0xeae1d0 : 0xe6d7be,
+    roughness: 0.56,
     metalness: 0.03,
+    envMapIntensity: 0.35,
   });
 
   const corticalCutaway = new THREE.MeshStandardMaterial({
     map: tex.corticalMap,
     bumpMap: tex.corticalBump,
     bumpScale: 0.02,
-    color: isDark ? 0xe5dccb : 0xf0e8da,
+    color: isDark ? 0xe5dccb : 0xe3d4bc,
     roughness: 0.64,
     metalness: 0.03,
+    envMapIntensity: 0.3,
     transparent: true,
     opacity: 0.34,
     depthWrite: false,
@@ -158,7 +164,7 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
   });
 
   const cartilage = new THREE.MeshPhysicalMaterial({
-    color: isDark ? 0xc8dce8 : 0xdbeaf2,
+    color: isDark ? 0xc8dce8 : 0xcde0ec,
     roughness: 0.24,
     metalness: 0.0,
     clearcoat: 0.55,
@@ -176,6 +182,18 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     emissiveIntensity: 0.18,
   });
 
+  const fractureCore = new THREE.MeshStandardMaterial({
+    map: tex.trabecularMap,
+    bumpMap: tex.trabecularMap,
+    bumpScale: 0.06,
+    color: isDark ? 0xc86b54 : 0xb54b38,
+    roughness: 0.92,
+    metalness: 0.01,
+    emissive: new THREE.Color(0x521510),
+    emissiveIntensity: 0.28,
+    side: THREE.DoubleSide,
+  });
+
   const physis = new THREE.MeshPhysicalMaterial({
     color: 0x2aa8a1,
     emissive: new THREE.Color(0x136f6a),
@@ -186,18 +204,20 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     opacity: 0.88,
   });
 
+  // Crisp, anatomically believable dark-crimson cortical fracture rim (no thick neon glow)
   const fractureEdge = new THREE.MeshStandardMaterial({
-    color: 0xd9383a,
-    emissive: new THREE.Color(0x9e1c20),
-    emissiveIntensity: 0.72,
-    roughness: 0.5,
-    metalness: 0.05,
+    color: 0xb91c1c,
+    emissive: new THREE.Color(0x88131a),
+    emissiveIntensity: 0.55,
+    roughness: 0.6,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
   });
 
   const xray = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(isDark ? 0xdbeeff : 0xb8dcf5) },
-      uIntensity: { value: isDark ? 1.15 : 0.95 },
+      uColor: { value: new THREE.Color(isDark ? 0xeaf2fa : 0xd4e4f2) },
+      uIntensity: { value: isDark ? 1.18 : 1.0 },
     },
     vertexShader: `
       varying vec3 vNormal;
@@ -216,9 +236,11 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
       varying vec3 vViewDir;
       void main() {
         float ndotv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-        float fresnel = pow(1.0 - ndotv, 1.65);
-        float alpha = clamp((0.12 + fresnel * 0.78) * uIntensity, 0.08, 0.92);
-        vec3 col = uColor * (0.45 + fresnel * 0.95);
+        // High cortical rim opacity mimicking radiographic tangential cortical attenuation
+        float cortex = pow(1.0 - ndotv, 1.95);
+        float medulla = 0.14;
+        float alpha = clamp((medulla + cortex * 0.84) * uIntensity, 0.10, 0.95);
+        vec3 col = uColor * (0.42 + cortex * 1.05);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -230,7 +252,7 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
 
   const xrayEdge = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(0xff5e62) },
+      uColor: { value: new THREE.Color(0xff4f58) },
     },
     vertexShader: `
       varying vec3 vNormal;
@@ -248,11 +270,54 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
       varying vec3 vViewDir;
       void main() {
         float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 0.8);
-        gl_FragColor = vec4(uColor, clamp(0.65 + fresnel * 0.35, 0.65, 1.0));
+        gl_FragColor = vec4(uColor, clamp(0.7 + fresnel * 0.3, 0.7, 1.0));
       }
     `,
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  // Translucent silhouette-line shader for intact adjacent bones so fractured bone(s) pop clearly
+  const intactGhost = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(isDark ? 0x94b8d8 : 0x334155) },
+      uRimOpacity: { value: isDark ? 0.72 : 0.66 },
+      uFillOpacity: { value: isDark ? 0.04 : 0.03 },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uRimOpacity;
+      uniform float uFillOpacity;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float ndotv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+        float edge = 1.0 - ndotv;
+        float silhouette = smoothstep(0.42, 0.88, edge);
+        float fineRim = pow(edge, 2.8);
+        float alpha = clamp(
+          uFillOpacity + silhouette * uRimOpacity * 0.65 + fineRim * uRimOpacity * 0.55,
+          0.0,
+          0.82
+        );
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    blending: THREE.NormalBlending,
   });
 
   const artery = new THREE.MeshStandardMaterial({
@@ -307,10 +372,12 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     corticalCutaway,
     cartilage,
     trabecular,
+    fractureCore,
     physis,
     fractureEdge,
     xray,
     xrayEdge,
+    intactGhost,
     artery,
     nerve,
     ligament,
@@ -324,10 +391,12 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     corticalCutaway,
     cartilage,
     trabecular,
+    fractureCore,
     physis,
     fractureEdge,
     xray,
     xrayEdge,
+    intactGhost,
     artery,
     nerve,
     ligament,

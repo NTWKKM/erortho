@@ -55,11 +55,32 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'ac', text: 'AC Joint', position: [1.9, 0.4, -0.1], tone: 'anatomy' },
     ],
     subtypes: {
-      'allman-1-nondisplaced': sub(0.0, [0.04, -0.06, 0], [0, 0, -0.04], 'none'),
-      'allman-1-displaced': sub(0.0, [-0.28, -0.36, 0.08], [0, 0, -0.24], 'plate-screws', { comminution: 2 }),
-      'allman-2-neer-2': sub(1.05, [-0.1, -0.48, 0.05], [0, 0, -0.28], 'plate-screws'),
-      'allman-2-neer-1-3': sub(1.15, [-0.04, -0.12, 0], [0, 0, -0.06], 'none'),
-      'allman-3-medial': sub(-1.08, [0.08, 0.16, 0.04], [0, 0, 0.1], 'none'),
+      'allman-1-nondisplaced': sub(0.45, [0.03, -0.05, 0], [0, 0, 0.04], 'none', {
+        fracturePlaneX: -0.1,
+        fractureAngleZ: -1.38,
+        fractureStyle: 'oblique',
+      }),
+      'allman-1-displaced': sub(0.45, [0.16, -0.34, 0.06], [0, 0, 0.22], 'plate-screws', {
+        fracturePlaneX: -0.1,
+        fractureAngleZ: -1.32,
+        fractureStyle: 'butterfly',
+        comminution: 2,
+      }),
+      'allman-2-neer-2': sub(0.48, [0.08, -0.36, 0.04], [0, 0, 0.24], 'plate-screws', {
+        fracturePlaneX: -0.64,
+        fractureAngleZ: -1.42,
+        fractureStyle: 'oblique',
+      }),
+      'allman-2-neer-1-3': sub(0.48, [0.03, -0.08, 0], [0, 0, 0.05], 'none', {
+        fracturePlaneX: -0.7,
+        fractureAngleZ: -1.45,
+        fractureStyle: 'transverse',
+      }),
+      'allman-3-medial': sub(0.42, [0.06, -0.12, 0.04], [0, 0, -0.08], 'none', {
+        fracturePlaneX: 0.45,
+        fractureAngleZ: -1.4,
+        fractureStyle: 'oblique',
+      }),
     },
   },
 
@@ -235,10 +256,43 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'ulna', text: 'Ulna', position: [-0.72, 0.55, -0.04], tone: 'anatomy' },
     ],
     subtypes: {
-      'fa-both-bone': sub(0.0, [-0.16, -0.12, 0.06], [0, 0, -0.22], 'plate-screws', { comminution: 1 }),
-      'fa-monteggia': sub(0.62, [0.22, 0.12, 0.26], [0.12, 0, 0.22], 'plate-screws'),
-      'fa-galeazzi': sub(-0.55, [-0.2, -0.18, 0.08], [0.06, 0, -0.26], 'plate-screws'),
-      'fa-nightstick': sub(-0.1, [-0.08, -0.04, 0], [0, 0, -0.08], 'none'),
+      'fa-both-bone': sub(0.0, [-0.14, 0.08, 0.06], [0, 0, -0.2], 'plate-screws', {
+        fractureAngleZ: 0.28,
+        fractureStyle: 'oblique',
+        comminution: 1,
+        companionFracture: {
+          meshMatch: 'ulna',
+          fracturePlaneY: -0.14,
+          fractureAngleZ: -0.22,
+          displacement: [-0.12, 0.08, 0.04],
+          rotation: [0, 0, -0.18],
+        },
+      }),
+      'fa-monteggia': sub(0.48, [0.16, 0.1, 0.22], [0.12, 0, 0.2], 'plate-screws', {
+        fractureAngleZ: 0.35,
+        fractureStyle: 'oblique',
+        companionFracture: {
+          meshMatch: 'ulna',
+          fracturePlaneY: 0.35,
+          fractureAngleZ: 0.25,
+          displacement: [0.14, 0.08, 0.18],
+          rotation: [0.16, 0, 0.22],
+        },
+      }),
+      'fa-galeazzi': sub(-0.58, [-0.18, 0.12, 0.08], [0.06, 0, -0.24], 'plate-screws', {
+        fractureAngleZ: -0.32,
+        fractureStyle: 'oblique',
+      }),
+      'fa-nightstick': sub(-0.1, [-0.04, 0.02, 0], [0, 0, -0.05], 'none', {
+        fractureStyle: 'transverse',
+        companionFracture: {
+          meshMatch: 'ulna',
+          fracturePlaneY: -0.12,
+          fractureAngleZ: 0.08,
+          displacement: [0.06, -0.03, 0.02],
+          rotation: [0, 0, 0.08],
+        },
+      }),
     },
   },
 
@@ -267,11 +321,31 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'radial-a', text: 'Radial a.', position: [0.82, -0.25, 0.22], tone: 'risk' },
     ],
     subtypes: {
-      'dr-colles': sub(-0.12, [0.16, 0.14, -0.26], [-0.42, 0, 0.18], 'plate-screws'),
-      'dr-smith': sub(-0.12, [0.08, 0.1, 0.28], [0.42, 0, -0.08], 'plate-screws'),
-      'dr-barton': sub(-0.18, [0.06, 0.16, 0.24], [0.3, 0, -0.06], 'plate-screws', { intraArticularSplit: true }),
-      'dr-chauffeur': sub(-0.22, [0.22, 0.06, 0.04], [0, 0, 0.2], 'cannulated-screws', { intraArticularSplit: true }),
-      'dr-die-punch': sub(-0.2, [0.04, 0.2, -0.08], [-0.14, 0, 0.06], 'plate-screws', { intraArticularSplit: true, comminution: 2 }),
+      'dr-colles': sub(-0.94, [-0.08, 0.11, -0.22], [-0.46, 0, -0.14], 'plate-screws', {
+        fractureAngleZ: 0.14,
+        fractureStyle: 'butterfly',
+        comminution: 2,
+      }),
+      'dr-smith': sub(-0.94, [-0.05, 0.09, 0.24], [0.44, 0, 0.08], 'plate-screws', {
+        fractureAngleZ: -0.16,
+        fractureStyle: 'oblique',
+      }),
+      'dr-barton': sub(-1.04, [-0.04, 0.12, 0.22], [0.3, 0, 0.06], 'plate-screws', {
+        fractureAngleZ: -0.38,
+        fractureStyle: 'oblique',
+        intraArticularSplit: true,
+      }),
+      'dr-chauffeur': sub(-1.06, [-0.15, 0.07, 0.04], [0, 0, -0.2], 'cannulated-screws', {
+        fractureAngleZ: 0.56,
+        fractureStyle: 'oblique',
+        intraArticularSplit: true,
+      }),
+      'dr-die-punch': sub(-1.04, [0.03, 0.14, -0.06], [-0.14, 0, 0.05], 'plate-screws', {
+        fractureAngleZ: 0.08,
+        fractureStyle: 'impacted',
+        intraArticularSplit: true,
+        comminution: 2,
+      }),
     },
   },
 
@@ -415,11 +489,32 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'gt', text: 'Greater Trochanter', position: [0.68, 0.56, 0], tone: 'anatomy' },
     ],
     subtypes: {
-      'garden-1': sub(0.72, [0, 0.04, 0], [0, 0, 0.08], 'cannulated-screws', { fractureAngleZ: -0.55 }),
-      'garden-2': sub(0.72, [0.02, 0.02, 0], [0, 0, 0.02], 'cannulated-screws', { fractureAngleZ: -0.55 }),
-      'garden-3': sub(0.72, [0.16, 0.24, 0.06], [0, 0, -0.22], 'arthroplasty', { fractureAngleZ: -0.55 }),
-      'garden-4': sub(0.72, [0.28, 0.48, 0.14], [0.12, 0.18, -0.36], 'arthroplasty', { fractureAngleZ: -0.55 }),
-      'pauwels-3': sub(0.72, [0.18, 0.36, 0.08], [0, 0, -0.26], 'plate-screws', { fractureAngleZ: -1.15 }),
+      'garden-1': sub(0.62, [-0.02, 0.04, 0], [0, 0, -0.08], 'cannulated-screws', {
+        fracturePlaneX: -0.14,
+        fractureAngleZ: -0.82,
+        fractureStyle: 'impacted',
+      }),
+      'garden-2': sub(0.62, [-0.02, 0.02, 0], [0, 0, -0.02], 'cannulated-screws', {
+        fracturePlaneX: -0.14,
+        fractureAngleZ: -0.84,
+        fractureStyle: 'transverse',
+      }),
+      'garden-3': sub(0.62, [-0.12, 0.18, 0.05], [0, 0.14, 0.18], 'arthroplasty', {
+        fracturePlaneX: -0.14,
+        fractureAngleZ: -0.86,
+        fractureStyle: 'oblique',
+      }),
+      'garden-4': sub(0.62, [-0.18, 0.34, 0.1], [0.08, 0.24, 0.24], 'arthroplasty', {
+        fracturePlaneX: -0.14,
+        fractureAngleZ: -0.88,
+        fractureStyle: 'butterfly',
+        comminution: 1,
+      }),
+      'pauwels-3': sub(0.58, [-0.12, 0.3, 0.06], [0, 0.14, 0.16], 'plate-screws', {
+        fracturePlaneX: -0.16,
+        fractureAngleZ: -1.18,
+        fractureStyle: 'oblique',
+      }),
     },
   },
 
@@ -442,10 +537,28 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'lt', text: 'Lesser Troch (Iliopsoas)', position: [-0.38, -0.34, -0.18], tone: 'fracture' },
     ],
     subtypes: {
-      'stable-31a1': sub(0.36, [0.06, 0.1, 0], [0, 0, -0.1], 'plate-screws', { fractureAngleZ: -0.52 }),
-      'unstable-31a2': sub(0.36, [0.18, 0.28, 0.06], [0.08, 0, -0.26], 'im-nail', { comminution: 3, fractureAngleZ: -0.52 }),
-      'reverse-obliquity-31a3': sub(0.28, [-0.26, 0.26, 0.08], [0, 0, 0.26], 'im-nail', { fractureAngleZ: 0.65 }),
-      'subtroch-extension': sub(-0.18, [0.22, 0.36, 0.14], [0.22, 0, -0.28], 'im-nail', { comminution: 3 }),
+      'stable-31a1': sub(0.24, [-0.05, 0.08, 0], [0, 0.08, 0.08], 'plate-screws', {
+        fracturePlaneX: -0.34,
+        fractureAngleZ: 0.68,
+        fractureStyle: 'oblique',
+      }),
+      'unstable-31a2': sub(0.24, [-0.14, 0.24, 0.06], [0.08, 0.16, 0.2], 'im-nail', {
+        fracturePlaneX: -0.34,
+        fractureAngleZ: 0.72,
+        fractureStyle: 'butterfly',
+        comminution: 3,
+      }),
+      'reverse-obliquity-31a3': sub(0.16, [0.2, 0.22, 0.06], [0.06, 0.1, -0.22], 'im-nail', {
+        fracturePlaneX: -0.34,
+        fractureAngleZ: -0.62,
+        fractureStyle: 'oblique',
+      }),
+      'subtroch-extension': sub(-0.22, [-0.16, 0.28, 0.12], [0.18, 0.12, 0.22], 'im-nail', {
+        fracturePlaneX: -0.36,
+        fractureAngleZ: 0.35,
+        fractureStyle: 'spiral',
+        comminution: 3,
+      }),
     },
   },
 
@@ -509,12 +622,37 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'pop', text: 'Popliteal a.', position: [0.24, 0.25, -0.54], tone: 'risk' },
     ],
     subtypes: {
-      'schatzker-1': sub(0.15, [-0.14, -0.06, 0], [0, 0, 0.14], 'cannulated-screws', { intraArticularSplit: true, fractureAngleZ: 0.95 }),
-      'schatzker-2': sub(0.15, [-0.18, -0.14, 0], [0, 0, 0.18], 'plate-screws', { intraArticularSplit: true, comminution: 2, fractureAngleZ: 0.9 }),
-      'schatzker-3': sub(0.15, [-0.06, -0.16, 0], [0, 0, 0], 'plate-screws', { fractureAngleZ: 0.65 }),
-      'schatzker-4': sub(0.15, [0.18, -0.16, 0.04], [0, 0, -0.2], 'plate-screws', { intraArticularSplit: true, fractureAngleZ: -0.95 }),
-      'schatzker-5': sub(0.12, [0.16, -0.16, 0.06], [0.08, 0, -0.16], 'plate-screws', { intraArticularSplit: true, comminution: 3 }),
-      'schatzker-6': sub(-0.08, [0.22, -0.24, 0.1], [0.14, 0, -0.24], 'ex-fix', { intraArticularSplit: true, comminution: 4 }),
+      'schatzker-1': sub(0.24, [-0.1, -0.05, 0], [0, 0, 0.12], 'cannulated-screws', {
+        intraArticularSplit: true,
+        fractureAngleZ: 0.75,
+        fractureStyle: 'oblique',
+      }),
+      'schatzker-2': sub(0.24, [-0.14, -0.12, 0], [0, 0, 0.16], 'plate-screws', {
+        intraArticularSplit: true,
+        comminution: 2,
+        fractureAngleZ: 0.72,
+        fractureStyle: 'impacted',
+      }),
+      'schatzker-3': sub(0.26, [-0.04, -0.12, 0], [0, 0, 0.04], 'plate-screws', {
+        fractureAngleZ: 0.45,
+        fractureStyle: 'impacted',
+        comminution: 1,
+      }),
+      'schatzker-4': sub(0.22, [0.14, -0.14, 0.04], [0, 0, -0.18], 'plate-screws', {
+        intraArticularSplit: true,
+        fractureAngleZ: -0.78,
+        fractureStyle: 'oblique',
+      }),
+      'schatzker-5': sub(0.18, [0.12, -0.14, 0.05], [0.06, 0, -0.14], 'plate-screws', {
+        intraArticularSplit: true,
+        comminution: 3,
+        fractureStyle: 'butterfly',
+      }),
+      'schatzker-6': sub(-0.04, [0.16, -0.2, 0.08], [0.12, 0, -0.2], 'ex-fix', {
+        intraArticularSplit: true,
+        comminution: 4,
+        fractureStyle: 'butterfly',
+      }),
     },
   },
 
@@ -542,12 +680,69 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'fibula', text: 'Fibula', position: [0.76, -0.65, -0.1], tone: 'anatomy' },
     ],
     subtypes: {
-      'closed-stable': sub(-0.08, [0.06, -0.04, 0], [0, 0, -0.06], 'none'),
-      'gustilo-1': sub(-0.08, [0.14, 0.1, 0.06], [0.05, 0, -0.14], 'im-nail'),
-      'gustilo-2': sub(-0.08, [0.22, 0.16, 0.1], [0.08, 0, -0.2], 'im-nail', { comminution: 2 }),
-      'gustilo-3a': sub(-0.08, [0.28, 0.22, 0.14], [0.12, 0.08, -0.26], 'im-nail', { comminution: 3 }),
-      'gustilo-3b': sub(-0.08, [0.34, 0.26, 0.18], [0.16, 0.12, -0.3], 'ex-fix', { comminution: 4 }),
-      'gustilo-3c': sub(-0.08, [0.42, 0.34, 0.22], [0.2, 0.18, -0.36], 'ex-fix', { comminution: 5 }),
+      'closed-stable': sub(-0.12, [0.05, 0.03, 0], [0, 0, -0.05], 'none', {
+        fractureAngleZ: 0.52,
+        fractureStyle: 'spiral',
+      }),
+      'gustilo-1': sub(-0.12, [0.11, 0.08, 0.05], [0.05, 0, -0.12], 'im-nail', {
+        fractureAngleZ: 0.48,
+        fractureStyle: 'spiral',
+        companionFracture: {
+          meshMatch: 'fibula',
+          fracturePlaneY: 0.05,
+          fractureAngleZ: 0.35,
+          displacement: [0.08, 0.06, 0.03],
+          rotation: [0, 0, -0.1],
+        },
+      }),
+      'gustilo-2': sub(-0.12, [0.16, 0.12, 0.08], [0.08, 0, -0.16], 'im-nail', {
+        fractureAngleZ: 0.58,
+        fractureStyle: 'spiral',
+        comminution: 2,
+        companionFracture: {
+          meshMatch: 'fibula',
+          fracturePlaneY: 0.12,
+          fractureAngleZ: 0.42,
+          displacement: [0.12, 0.09, 0.05],
+          rotation: [0.05, 0, -0.14],
+        },
+      }),
+      'gustilo-3a': sub(-0.12, [0.22, 0.16, 0.1], [0.1, 0.06, -0.22], 'im-nail', {
+        fractureAngleZ: 0.32,
+        fractureStyle: 'butterfly',
+        comminution: 3,
+        companionFracture: {
+          meshMatch: 'fibula',
+          fracturePlaneY: -0.04,
+          fractureAngleZ: 0.3,
+          displacement: [0.16, 0.12, 0.07],
+          rotation: [0.08, 0, -0.18],
+        },
+      }),
+      'gustilo-3b': sub(-0.12, [0.26, 0.2, 0.12], [0.14, 0.1, -0.26], 'ex-fix', {
+        fractureAngleZ: 0.25,
+        fractureStyle: 'butterfly',
+        comminution: 4,
+        companionFracture: {
+          meshMatch: 'fibula',
+          fracturePlaneY: -0.06,
+          fractureAngleZ: 0.22,
+          displacement: [0.2, 0.14, 0.09],
+          rotation: [0.1, 0, -0.22],
+        },
+      }),
+      'gustilo-3c': sub(-0.12, [0.32, 0.26, 0.15], [0.16, 0.14, -0.3], 'ex-fix', {
+        fractureAngleZ: 0.22,
+        fractureStyle: 'butterfly',
+        comminution: 5,
+        companionFracture: {
+          meshMatch: 'fibula',
+          fracturePlaneY: -0.1,
+          fractureAngleZ: 0.2,
+          displacement: [0.24, 0.18, 0.1],
+          rotation: [0.12, 0, -0.26],
+        },
+      }),
     },
   },
 
@@ -575,11 +770,47 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'talus', text: 'Talus Dome', position: [0, -0.32, 0.38], tone: 'anatomy' },
     ],
     subtypes: {
-      'weber-a': sub(-0.18, [0.08, -0.04, 0], [0, 0, -0.1], 'none'),
-      'weber-b-stable': sub(0.18, [0.06, -0.02, 0], [0, 0, -0.06], 'none'),
-      'weber-b-unstable': sub(0.18, [0.24, 0.06, -0.12], [0, -0.18, -0.22], 'plate-screws'),
-      'weber-c': sub(0.72, [0.34, 0.12, -0.16], [0, -0.24, -0.28], 'plate-screws'),
-      maisonneuve: sub(1.22, [0.4, 0.14, -0.18], [0, -0.28, -0.3], 'cannulated-screws'),
+      'weber-a': sub(-0.82, [-0.06, -0.04, 0], [0, 0, 0.12], 'none', {
+        fractureAngleZ: 0.06,
+        fractureStyle: 'transverse',
+      }),
+      'weber-b-stable': sub(-0.56, [-0.04, -0.02, -0.02], [0, 0.06, 0.05], 'none', {
+        fractureAngleZ: -0.58,
+        fractureStyle: 'spiral',
+      }),
+      'weber-b-unstable': sub(-0.54, [-0.14, 0.04, -0.08], [0.06, 0.2, 0.18], 'plate-screws', {
+        fractureAngleZ: -0.62,
+        fractureStyle: 'spiral',
+        companionFracture: {
+          meshMatch: 'tibia',
+          fracturePlaneY: -0.64,
+          fractureAngleZ: 0.1,
+          displacement: [0.09, -0.06, 0.02],
+          rotation: [0, 0, -0.14],
+        },
+      }),
+      'weber-c': sub(0.18, [-0.18, 0.08, -0.1], [0.08, 0.22, 0.22], 'plate-screws', {
+        fractureAngleZ: -0.52,
+        fractureStyle: 'oblique',
+        companionFracture: {
+          meshMatch: 'tibia',
+          fracturePlaneY: -0.64,
+          fractureAngleZ: 0.1,
+          displacement: [0.12, -0.07, 0.02],
+          rotation: [0, 0, -0.18],
+        },
+      }),
+      maisonneuve: sub(0.92, [-0.16, 0.06, -0.08], [0.06, 0.22, 0.2], 'cannulated-screws', {
+        fractureAngleZ: -0.56,
+        fractureStyle: 'spiral',
+        companionFracture: {
+          meshMatch: 'tibia',
+          fracturePlaneY: -0.64,
+          fractureAngleZ: 0.08,
+          displacement: [0.1, -0.06, 0.02],
+          rotation: [0, 0, -0.16],
+        },
+      }),
     },
   },
 
@@ -664,10 +895,26 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'plexus', text: 'Brachial Plexus', position: [0.15, -0.55, -0.3], tone: 'risk' },
     ],
     subtypes: {
-      'peds-clav-birth': sub(0.0, [0.06, -0.06, 0], [0, 0, -0.05], 'none'),
-      'peds-clav-allman-1': sub(0.0, [-0.16, -0.18, 0.04], [0, 0, -0.14], 'none'),
-      'peds-clav-allman-2': sub(1.0, [-0.08, -0.18, 0], [0, 0, -0.12], 'none'),
-      'peds-clav-allman-3': sub(-1.05, [0.08, 0.12, 0.04], [0, 0, 0.08], 'none'),
+      'peds-clav-birth': sub(0.45, [0.04, -0.06, 0], [0, 0, 0.05], 'none', {
+        fracturePlaneX: -0.1,
+        fractureAngleZ: -1.4,
+        fractureStyle: 'transverse',
+      }),
+      'peds-clav-allman-1': sub(0.45, [0.1, -0.18, 0.04], [0, 0, 0.14], 'none', {
+        fracturePlaneX: -0.1,
+        fractureAngleZ: -1.34,
+        fractureStyle: 'oblique',
+      }),
+      'peds-clav-allman-2': sub(0.48, [0.06, -0.16, 0], [0, 0, 0.12], 'none', {
+        fracturePlaneX: -0.62,
+        fractureAngleZ: -1.42,
+        fractureStyle: 'oblique',
+      }),
+      'peds-clav-allman-3': sub(0.42, [0.06, -0.1, 0.04], [0, 0, -0.08], 'none', {
+        fracturePlaneX: 0.44,
+        fractureAngleZ: -1.4,
+        fractureStyle: 'transverse',
+      }),
     },
   },
 
@@ -727,11 +974,24 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'physis', text: 'Distal Physis', position: [0.76, -0.36, 0.12], tone: 'physis' },
     ],
     subtypes: {
-      'gartland-1': sub(0.02, [0, 0, -0.02], [-0.04, 0, 0], 'none'),
-      'gartland-2': sub(0.02, [0, 0.04, -0.14], [-0.28, 0, 0], 'k-wires'),
-      'gartland-3': sub(0.02, [0.18, 0.12, -0.38], [-0.48, 0.12, 0.16], 'k-wires'),
-      'gartland-4': sub(0.02, [0.22, 0.16, -0.44], [-0.55, 0.28, 0.2], 'k-wires'),
-      'gartland-flexion': sub(0.02, [-0.12, 0.08, 0.36], [0.48, 0, -0.1], 'k-wires'),
+      'gartland-1': sub(-0.18, [0, 0, -0.02], [-0.04, 0, 0], 'none', {
+        fractureStyle: 'transverse',
+      }),
+      'gartland-2': sub(-0.18, [0, 0.04, -0.14], [-0.28, 0, 0], 'k-wires', {
+        fractureStyle: 'transverse',
+      }),
+      'gartland-3': sub(-0.18, [0.12, 0.1, -0.3], [-0.44, 0.1, 0.14], 'k-wires', {
+        fractureAngleZ: 0.1,
+        fractureStyle: 'oblique',
+      }),
+      'gartland-4': sub(-0.18, [0.16, 0.12, -0.36], [-0.52, 0.24, 0.18], 'k-wires', {
+        fractureAngleZ: 0.12,
+        fractureStyle: 'butterfly',
+      }),
+      'gartland-flexion': sub(-0.18, [-0.08, 0.06, 0.3], [0.46, 0, -0.08], 'k-wires', {
+        fractureAngleZ: -0.1,
+        fractureStyle: 'oblique',
+      }),
     },
   },
 
@@ -803,11 +1063,29 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'physis', text: 'Distal Physes', position: [0.76, -1.12, 0.1], tone: 'physis' },
     ],
     subtypes: {
-      'peds-fa-torus': sub(-0.32, [0, 0, 0], [0, 0, 0.02], 'none', { buckleOrGreenstick: 'torus' }),
+      'peds-fa-torus': sub(-0.72, [0, 0, 0], [0, 0, 0.02], 'none', { buckleOrGreenstick: 'torus' }),
       'peds-fa-greenstick': sub(0.0, [0.08, 0, 0.02], [0, 0, -0.2], 'none', { buckleOrGreenstick: 'greenstick' }),
       'peds-fa-plastic': sub(0.0, [0.04, 0, 0], [0, 0, -0.14], 'none', { buckleOrGreenstick: 'plastic' }),
-      'peds-fa-complete': sub(0.0, [-0.18, -0.12, 0.06], [0, 0, -0.24], 'im-nail'),
-      'peds-fa-monteggia': sub(0.58, [0.22, 0.12, 0.26], [0.12, 0, 0.2], 'plate-screws'),
+      'peds-fa-complete': sub(0.0, [-0.16, 0.08, 0.06], [0, 0, -0.22], 'im-nail', {
+        fractureStyle: 'oblique',
+        companionFracture: {
+          meshMatch: 'ulna',
+          fracturePlaneY: -0.1,
+          fractureAngleZ: -0.2,
+          displacement: [-0.12, 0.06, 0.04],
+          rotation: [0, 0, -0.18],
+        },
+      }),
+      'peds-fa-monteggia': sub(0.45, [0.16, 0.1, 0.22], [0.12, 0, 0.18], 'plate-screws', {
+        fractureStyle: 'oblique',
+        companionFracture: {
+          meshMatch: 'ulna',
+          fracturePlaneY: 0.32,
+          fractureAngleZ: 0.22,
+          displacement: [0.14, 0.08, 0.18],
+          rotation: [0.14, 0, 0.2],
+        },
+      }),
     },
   },
 
@@ -829,10 +1107,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'physis', text: 'Distal Radial Physis', position: [0.76, -0.34, 0.18], tone: 'physis' },
     ],
     subtypes: {
-      'peds-dr-torus': sub(-0.08, [0, 0, -0.02], [-0.04, 0, 0], 'none', { buckleOrGreenstick: 'torus' }),
-      'peds-dr-greenstick': sub(-0.08, [0.06, 0, -0.1], [-0.22, 0, 0.06], 'none', { buckleOrGreenstick: 'greenstick' }),
-      'peds-dr-complete': sub(-0.08, [0.16, 0.14, -0.24], [-0.32, 0, 0.12], 'k-wires'),
-      'peds-dr-sh2': sub(-0.22, [0.18, 0.06, -0.22], [-0.26, 0, 0.1], 'none', { physisInvolvement: 'sh2' }),
+      'peds-dr-torus': sub(-0.88, [0, 0, -0.02], [-0.04, 0, 0], 'none', { buckleOrGreenstick: 'torus' }),
+      'peds-dr-greenstick': sub(-0.88, [0.05, 0, -0.08], [-0.22, 0, -0.06], 'none', { buckleOrGreenstick: 'greenstick' }),
+      'peds-dr-complete': sub(-0.92, [-0.08, 0.1, -0.22], [-0.34, 0, -0.12], 'k-wires', { fractureStyle: 'oblique' }),
+      'peds-dr-sh2': sub(-1.02, [-0.1, 0.06, -0.2], [-0.26, 0, -0.08], 'none', { physisInvolvement: 'sh2', fractureAngleZ: 0.22 }),
     },
   },
 

@@ -59,9 +59,29 @@ export interface AnatomyLabelAnchor {
   tone: 'anatomy' | 'fracture' | 'risk' | 'physis' | 'artery' | 'nerve';
 }
 
+export type FractureStyle =
+  | 'transverse'
+  | 'oblique'
+  | 'spiral'
+  | 'butterfly'
+  | 'impacted';
+
+export interface CompanionFractureSpec {
+  /** Substring match against companion mesh name (e.g., 'tibia', 'ulna', 'fibula') */
+  meshMatch: string;
+  fracturePlaneY: number;
+  fracturePlaneX?: number;
+  fractureAngleZ?: number;
+  displacement: Vec3;
+  rotation: Vec3;
+}
+
 export interface Subtype3DProfile {
   fracturePlaneY: number;
+  fracturePlaneX?: number;
   fractureAngleZ?: number;
+  fractureStyle?: FractureStyle;
+  jaggedness?: number;
   displacement: Vec3;
   rotation: Vec3;
   comminution?: number;
@@ -69,6 +89,7 @@ export interface Subtype3DProfile {
   jointSubluxation?: Vec3;
   physisInvolvement?: 'none' | 'sh1' | 'sh2' | 'sh3' | 'sh4' | 'sh5';
   buckleOrGreenstick?: 'none' | 'torus' | 'greenstick' | 'plastic';
+  companionFracture?: CompanionFractureSpec;
   fixation: FixationType;
   deformingForces?: DeformingForce[];
   calloutText?: string;

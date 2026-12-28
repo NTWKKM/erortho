@@ -13,6 +13,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { FractureId, PatientGroup, XrayImage } from '../types/fracture';
+import { mapXrayViewToCameraPreset } from '../utils/xrayCameraSync';
 import { Fracture3DViewer } from './anatomy3d/Fracture3DViewer';
 
 type ViewMode = '3d' | 'xray' | 'compare';
@@ -60,9 +61,14 @@ export function XrayPanel({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [fullscreen3dOpen, setFullscreen3dOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [syncView, setSyncView] = useState(true);
 
   const safeIndex = activeIndex < xrays.length ? activeIndex : 0;
   const activeXray = xrays[safeIndex];
+  const syncedCameraPreset =
+    syncView && activeXray
+      ? mapXrayViewToCameraPreset(activeXray.view)
+      : undefined;
 
   useEffect(() => {
     setActiveIndex(0);
@@ -133,6 +139,7 @@ export function XrayPanel({
       patientGroup={patientGroup}
       isDark={isDark}
       compact={compact}
+      syncedCameraPreset={syncedCameraPreset}
       onExpandFullscreen={() => setFullscreen3dOpen(true)}
     />
   );
@@ -264,6 +271,20 @@ export function XrayPanel({
         </div>
 
         <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          {mode === 'compare' && hasXrays && (
+            <button
+              type="button"
+              onClick={() => setSyncView((s) => !s)}
+              aria-pressed={syncView}
+              className={`rounded-md border px-2 py-0.5 font-sans text-[10px] font-semibold normal-case tracking-normal transition-colors ${
+                syncView
+                  ? 'border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {syncView ? 'View Synced' : 'Free 3D'}
+            </button>
+          )}
           <span className="truncate max-w-[140px]">{diagramKey}</span>
           <span>·</span>
           <span>{patientGroup === 'adult' ? 'Adult' : 'Pediatric'}</span>

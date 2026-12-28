@@ -1,6 +1,6 @@
-import type { FractureTopic } from '../types/fracture';
+import type { RawFractureTopic } from '../types/fracture';
 
-export const ADULT_LOWER_TOPICS: FractureTopic[] = [
+export const ADULT_LOWER_TOPICS: RawFractureTopic[] = [
   {
     id: 'adult-spine',
     name: 'Thoracolumbar & Cervical Spine Trauma',

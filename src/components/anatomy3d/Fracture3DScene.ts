@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildBoneAssembly, type BoneAssembly } from './boneGeometry';
 import {
   buildRealBoneAssembly,
@@ -8,6 +9,12 @@ import {
 } from './anatomicalMeshLoader';
 import { buildFixationHardware } from './hardwareGeometry';
 import { createAnatomyMaterials, type AnatomyMaterials } from './materials';
+import {
+  clampDisplacementScale,
+  clampFractureGap,
+  computeFragmentOffset,
+  computeRotationScale,
+} from '../../utils/fractureDisplacement';
 import type {
   AnatomyLabelAnchor,
   BoneArchetype,
@@ -17,6 +24,22 @@ import type {
   Topic3DConfig,
   Vec3,
 } from './types';
+
+/** Detect software WebGL (SwiftShader/llvmpipe/WARP) strictly for rendering cost pacing. */
+function detectSoftwareWebGL(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Standard wrist & forearm radiographs place the hand/carpals superiorly (+Y)
@@ -54,6 +77,7 @@ export class Fracture3DScene {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
+  private envTexture: THREE.Texture | null = null;
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
   private materials: AnatomyMaterials;
@@ -65,17 +89,20 @@ export class Fracture3DScene {
   private hardwareGroup: THREE.Group | null = null;
   private resizeObserver: ResizeObserver;
   private rafId: number | null = null;
+  private swTimerId: number | null = null;
+  private isSoftwareGl: boolean;
   private disposed = false;
 
   private isDark: boolean;
   private currentTopic: Topic3DConfig | null = null;
   private currentProfile: Subtype3DProfile | null = null;
+  private currentPreset: CameraPreset = 'orbit';
   private renderMode: RenderMode = 'anatomical';
   private showFixation = false;
-  private playing = true;
-  private targetDisplacement = 1.0;
-  private currentDisplacement = 1.0;
-  private animPhase = 0;
+  private targetDisplacement = 0.6;
+  private currentDisplacement = 0.6;
+  private targetGap = 0.6;
+  private currentGap = 0.6;
   private lastTime = 0;
 
   private camTargetPos: THREE.Vector3 | null = null;
@@ -97,6 +124,7 @@ export class Fracture3DScene {
   constructor(container: HTMLElement, options: Fracture3DSceneOptions) {
     this.container = container;
     this.isDark = options.isDark;
+    this.isSoftwareGl = detectSoftwareWebGL();
     this.onProjectedLabels = options.onProjectedLabels;
     this.onLabelsChange = options.onLabelsChange;
     this.onAnatomySourceChange = options.onAnatomySourceChange;
@@ -109,16 +137,31 @@ export class Fracture3DScene {
     this.camera.position.set(...DEFAULT_CAMERA_VIEWS.orbit.pos);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isSoftwareGl,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+    );
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = isDarkExposure(this.isDark);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
+
+    // Studio PBR environment map for crisp metallic implant & cortical reflections
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const roomEnv = new RoomEnvironment();
+      this.envTexture = pmrem.fromScene(roomEnv, 0.04).texture;
+      this.scene.environment = this.envTexture;
+      this.scene.environmentIntensity = this.isDark ? 0.55 : 0.26;
+      roomEnv.dispose();
+      pmrem.dispose();
+    } catch {
+      // Non-fatal fallback if PMREM fails on constrained drivers
+    }
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -127,10 +170,10 @@ export class Fracture3DScene {
     this.renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = !this.isSoftwareGl;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
-    this.controls.minDistance = 2.2;
+    this.controls.minDistance = 2.0;
     this.controls.maxDistance = 8.5;
     this.controls.addEventListener('start', () => {
       // Cancel preset lerp if user grabs camera
@@ -140,18 +183,18 @@ export class Fracture3DScene {
 
     this.materials = createAnatomyMaterials(this.isDark);
 
-    // 3-point clinical studio lighting
-    this.ambientLight = new THREE.AmbientLight(0xffffff, this.isDark ? 0.42 : 0.65);
+    // 3-point clinical studio lighting sculpted for strong cortical figure-ground contrast
+    this.ambientLight = new THREE.AmbientLight(0xffffff, this.isDark ? 0.42 : 0.36);
     this.hemiLight = new THREE.HemisphereLight(
-      this.isDark ? 0x9ec6e0 : 0xffffff,
-      this.isDark ? 0x1a222c : 0xd8d0c4,
-      this.isDark ? 0.55 : 0.7,
+      this.isDark ? 0x9ec6e0 : 0xf8fbff,
+      this.isDark ? 0x1a222c : 0x8d9aa8,
+      this.isDark ? 0.55 : 0.48,
     );
-    this.keyLight = new THREE.DirectionalLight(0xfffaf2, this.isDark ? 1.5 : 1.45);
+    this.keyLight = new THREE.DirectionalLight(0xfffaf0, this.isDark ? 1.5 : 1.65);
     this.keyLight.position.set(4.5, 5.5, 5.0);
-    this.rimLight = new THREE.DirectionalLight(this.isDark ? 0x69b8d6 : 0xbddbf0, 0.85);
+    this.rimLight = new THREE.DirectionalLight(this.isDark ? 0x69b8d6 : 0x9ec2dc, 0.72);
     this.rimLight.position.set(-4.5, 2.5, -4.5);
-    this.fillLight = new THREE.DirectionalLight(0xf6ede0, 0.55);
+    this.fillLight = new THREE.DirectionalLight(0xf2e8da, this.isDark ? 0.55 : 0.38);
     this.fillLight.position.set(-3.0, -2.0, 4.0);
 
     this.scene.add(
@@ -174,7 +217,7 @@ export class Fracture3DScene {
     this.resizeObserver.observe(container);
 
     this.lastTime = performance.now();
-    this.loop(this.lastTime);
+    this.scheduleNextFrame();
   }
 
   private handleResize(): void {
@@ -202,11 +245,14 @@ export class Fracture3DScene {
     if (this.isDark === isDark) return;
     this.isDark = isDark;
     this.renderer.toneMappingExposure = isDarkExposure(isDark);
-    this.ambientLight.intensity = isDark ? 0.42 : 0.65;
-    this.hemiLight.color.setHex(isDark ? 0x9ec6e0 : 0xffffff);
-    this.hemiLight.groundColor.setHex(isDark ? 0x1a222c : 0xd8d0c4);
-    this.hemiLight.intensity = isDark ? 0.55 : 0.7;
-    this.rimLight.color.setHex(isDark ? 0x69b8d6 : 0xbddbf0);
+    this.scene.environmentIntensity = isDark ? 0.55 : 0.26;
+    this.ambientLight.intensity = isDark ? 0.42 : 0.36;
+    this.hemiLight.color.setHex(isDark ? 0x9ec6e0 : 0xf8fbff);
+    this.hemiLight.groundColor.setHex(isDark ? 0x1a222c : 0x8d9aa8);
+    this.hemiLight.intensity = isDark ? 0.55 : 0.48;
+    this.keyLight.intensity = isDark ? 1.5 : 1.65;
+    this.rimLight.color.setHex(isDark ? 0x69b8d6 : 0x9ec2dc);
+    this.fillLight.intensity = isDark ? 0.55 : 0.38;
 
     const oldMats = this.materials;
     this.materials = createAnatomyMaterials(isDark);
@@ -417,7 +463,10 @@ export class Fracture3DScene {
         this.updateActiveLabels(topic, built.arteryMeshes, built.nerveMeshes);
       }
 
-      this.applyDisplacement(this.showFixation ? 0 : this.currentDisplacement);
+      this.applyDisplacement(
+        this.showFixation ? 0 : this.currentDisplacement,
+        this.showFixation ? 0 : this.currentGap,
+      );
       this.onAnatomySourceChange?.('real');
     });
 
@@ -447,7 +496,10 @@ export class Fracture3DScene {
       this.forceArrowsGroup.add(arrowGroup);
     }
 
-    this.applyDisplacement(this.showFixation ? 0 : this.targetDisplacement);
+    this.currentDisplacement = this.showFixation ? 0 : this.targetDisplacement;
+    this.currentGap = this.showFixation ? 0 : this.targetGap;
+    this.applyDisplacement(this.currentDisplacement, this.currentGap);
+    this.setCameraPreset(this.currentPreset);
   }
 
   public setRenderMode(mode: RenderMode): void {
@@ -457,11 +509,11 @@ export class Fracture3DScene {
   }
 
   public setDisplacement(value: number): void {
-    this.targetDisplacement = Math.max(0, Math.min(1, value));
+    this.targetDisplacement = clampDisplacementScale(value);
   }
 
-  public setPlaying(playing: boolean): void {
-    this.playing = playing;
+  public setFractureGap(value: number): void {
+    this.targetGap = clampFractureGap(value);
   }
 
   public setShowFixation(show: boolean): void {
@@ -472,61 +524,196 @@ export class Fracture3DScene {
     this.forceArrowsGroup.visible = !show;
   }
 
-  public setCameraPreset(preset: CameraPreset): void {
+  public setCameraPreset(preset: CameraPreset, immediate = false): void {
+    this.currentPreset = preset;
     const custom = this.currentTopic?.cameraViews?.[preset];
     const fallback = DEFAULT_CAMERA_VIEWS[preset];
-    const pos = custom?.pos ?? fallback.pos;
-    const target = custom?.target ?? fallback.target;
-    this.camTargetPos = new THREE.Vector3(...pos);
-    this.camTargetLook = new THREE.Vector3(...target);
+    const basePos = custom?.pos ?? fallback.pos;
+    const baseTarget = custom?.target ?? fallback.target;
+
+    // Auto-frame the camera around the world-space fracture plane so peripheral
+    // fractures (e.g., distal radius wrist, ankle mortise, femoral neck) sit centered.
+    let focusX = baseTarget[0];
+    let focusY = baseTarget[1];
+    let distanceScale = 1.0;
+
+    if (!custom && this.currentTopic && this.currentProfile) {
+      const isFlipped = RADIOGRAPH_FLIP_Z_ARCHETYPES.has(this.currentTopic.archetype);
+      const sign = isFlipped ? -1 : 1;
+      const planeY = this.currentProfile.fracturePlaneY;
+      const planeX = this.currentProfile.fracturePlaneX ?? 0;
+
+      focusY = Math.max(-0.85, Math.min(0.85, sign * planeY * 0.74));
+      focusX = Math.max(-0.45, Math.min(0.45, sign * planeX * 0.45));
+
+      // Tighter clinical framing on distal wrist, ankle mortise, and clavicle
+      if (
+        this.currentTopic.archetype === 'distal-radius' ||
+        this.currentTopic.archetype === 'ankle' ||
+        this.currentTopic.archetype === 'clavicle'
+      ) {
+        distanceScale = 0.84;
+      }
+    }
+
+    const dx = focusX - baseTarget[0];
+    const dy = focusY - baseTarget[1];
+    const nextLook = new THREE.Vector3(focusX, focusY, baseTarget[2]);
+    const nextPos = new THREE.Vector3(
+      focusX + (basePos[0] - baseTarget[0]) * distanceScale + dx * 0.15,
+      focusY + (basePos[1] - baseTarget[1]) * distanceScale + dy * 0.15,
+      baseTarget[2] + (basePos[2] - baseTarget[2]) * distanceScale,
+    );
+
+    if (immediate) {
+      this.camera.position.copy(nextPos);
+      this.controls.target.copy(nextLook);
+      this.controls.update();
+      this.camTargetPos = null;
+      this.camTargetLook = null;
+    } else {
+      this.camTargetLook = nextLook;
+      this.camTargetPos = nextPos;
+    }
   }
 
-  private applyDisplacement(t: number): void {
+  private applyDisplacement(dispScale: number, gapAmount: number): void {
     if (!this.boneAssembly || !this.currentProfile) return;
-    const [dx, dy, dz] = this.currentProfile.displacement;
+    const rotScale = computeRotationScale(dispScale);
+    const [ox, oy, oz] = computeFragmentOffset(
+      this.currentProfile.displacement,
+      this.currentProfile.fractureAngleZ ?? 0,
+      dispScale,
+      gapAmount,
+    );
     const [rx, ry, rz] = this.currentProfile.rotation;
 
-    this.boneAssembly.distalGroup.position.set(dx * t, dy * t, dz * t);
-    this.boneAssembly.distalGroup.rotation.set(rx * t, ry * t, rz * t);
+    const pivot = this.boneAssembly.distalPivot;
+    if (pivot) {
+      this.boneAssembly.distalGroup.position.set(pivot.x + ox, pivot.y + oy, pivot.z + oz);
+    } else {
+      this.boneAssembly.distalGroup.position.set(ox, oy, oz);
+    }
+    this.boneAssembly.distalGroup.rotation.set(rx * rotScale, ry * rotScale, rz * rotScale);
 
-    // Subtle scatter on comminution fragments
-    this.boneAssembly.comminutionGroup.scale.setScalar(0.92 + 0.16 * t);
-    this.boneAssembly.comminutionGroup.position.set(dx * t * 0.45, dy * t * 0.45, dz * t * 0.45);
+    // Secondary intra-articular split fragment (steps off & opens cleanly with gap)
+    if (
+      this.boneAssembly.articularSplitGroup &&
+      this.boneAssembly.articularSplitPivot &&
+      this.boneAssembly.articularSplitOffset
+    ) {
+      const ap = this.boneAssembly.articularSplitPivot;
+      const [ax, ay, az] = this.boneAssembly.articularSplitOffset;
+      const [arx, ary, arz] = this.boneAssembly.articularSplitRotation ?? [0, 0, 0];
+      const artGapX = (ax >= 0 ? 1 : -1) * gapAmount * 0.22;
+      const artGapY = -gapAmount * 0.14;
+      this.boneAssembly.articularSplitGroup.position.set(
+        ap.x + ax * dispScale + artGapX,
+        ap.y + ay * dispScale + artGapY,
+        ap.z + az * dispScale,
+      );
+      this.boneAssembly.articularSplitGroup.rotation.set(
+        arx * rotScale,
+        ary * rotScale,
+        arz * rotScale,
+      );
+    }
+
+    // Companion bone secondary fracture (e.g., medial malleolus, ulna, fibula)
+    if (
+      this.boneAssembly.companionDisplacedGroup &&
+      this.boneAssembly.companionPivot &&
+      this.boneAssembly.companionDisplacement
+    ) {
+      const cp = this.boneAssembly.companionPivot;
+      const compAngle = this.currentProfile.companionFracture?.fractureAngleZ ?? 0;
+      const [cx, cy, cz] = computeFragmentOffset(
+        this.boneAssembly.companionDisplacement,
+        compAngle,
+        dispScale,
+        gapAmount,
+        0.28,
+      );
+      const [crx, cry, crz] = this.boneAssembly.companionRotation ?? [0, 0, 0];
+      this.boneAssembly.companionDisplacedGroup.position.set(
+        cp.x + cx,
+        cp.y + cy,
+        cp.z + cz,
+      );
+      this.boneAssembly.companionDisplacedGroup.rotation.set(
+        crx * rotScale,
+        cry * rotScale,
+        crz * rotScale,
+      );
+    }
+
+    // Scatter comminution cortical wedges gently as fracture separates
+    const visualFactor = Math.min(1.6, dispScale + gapAmount * 0.65);
+    this.boneAssembly.comminutionGroup.scale.setScalar(0.95 + 0.08 * visualFactor);
+    this.boneAssembly.comminutionGroup.position.set(ox * 0.45, oy * 0.45, oz * 0.45);
+  }
+
+  private scheduleNextFrame(): void {
+    if (this.disposed) return;
+    if (this.isSoftwareGl) {
+      const gl = this.renderer.getContext() as WebGL2RenderingContext;
+      const sync = typeof gl.fenceSync === 'function'
+        ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+        : null;
+      gl.flush();
+      const poll = () => {
+        if (this.disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+        if (state === gl.UNSIGNALED) {
+          this.swTimerId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          this.swTimerId = window.setTimeout(() => {
+            this.loop(performance.now());
+          }, 80);
+        }
+      };
+      this.swTimerId = window.setTimeout(poll, 5);
+    } else {
+      this.rafId = requestAnimationFrame(this.loop);
+    }
   }
 
   private loop = (now: number): void => {
     if (this.disposed) return;
-    this.rafId = requestAnimationFrame(this.loop);
 
-    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
-    this.animPhase += dt;
 
-    // Gentle living physiological idle sway
-    const swayY = Math.sin(this.animPhase * 0.42) * 0.045;
-    const swayX = Math.cos(this.animPhase * 0.31) * 0.018;
-    this.rootGroup.rotation.y = swayY;
-    this.rootGroup.position.y = swayX;
+    // Keep the anatomy completely stationary at rest (no idle sway or oscillation).
+    // Smoothly interpolate only when the user adjusts Deform, Gap, or Reduce & Fix.
+    const desiredDisp = this.showFixation ? 0 : this.targetDisplacement;
+    const desiredGap = this.showFixation ? 0 : this.targetGap;
+    const step = this.isSoftwareGl ? 0.65 : Math.min(1, dt * 10.0);
 
-    // Deforming-force living animation (gentle breathing between target and slightly reduced)
-    const desired = this.showFixation
-      ? 0
-      : this.playing
-        ? this.targetDisplacement * (0.68 + 0.32 * (0.5 + 0.5 * Math.sin(this.animPhase * 1.45)))
-        : this.targetDisplacement;
+    const dispDiff = desiredDisp - this.currentDisplacement;
+    const gapDiff = desiredGap - this.currentGap;
+    if (Math.abs(dispDiff) > 0.0005 || Math.abs(gapDiff) > 0.0005) {
+      this.currentDisplacement =
+        Math.abs(dispDiff) < 0.002 ? desiredDisp : this.currentDisplacement + dispDiff * step;
+      this.currentGap =
+        Math.abs(gapDiff) < 0.002 ? desiredGap : this.currentGap + gapDiff * step;
+      this.applyDisplacement(this.currentDisplacement, this.currentGap);
+    }
 
-    this.currentDisplacement += (desired - this.currentDisplacement) * Math.min(1, dt * 6.5);
-    this.applyDisplacement(this.currentDisplacement);
-
-    // Pulse deforming force arrows opacity
-    this.materials.forceArrow.opacity = 0.65 + 0.3 * (0.5 + 0.5 * Math.sin(this.animPhase * 3.2));
+    this.materials.forceArrow.opacity = 0.85;
 
     // Smooth camera preset transition
     if (this.camTargetPos && this.camTargetLook) {
-      const alpha = Math.min(1, dt * 6.0);
+      const alpha = this.isSoftwareGl ? 0.55 : Math.min(1, dt * 6.0);
       this.camera.position.lerp(this.camTargetPos, alpha);
       this.controls.target.lerp(this.camTargetLook, alpha);
       if (this.camera.position.distanceTo(this.camTargetPos) < 0.03) {
+        this.camera.position.copy(this.camTargetPos);
+        this.controls.target.copy(this.camTargetLook);
         this.camTargetPos = null;
         this.camTargetLook = null;
       }
@@ -554,11 +741,14 @@ export class Fracture3DScene {
       }
       this.onProjectedLabels(projected);
     }
+
+    this.scheduleNextFrame();
   };
 
   public dispose(): void {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    if (this.swTimerId !== null) clearTimeout(this.swTimerId);
     this.resizeObserver.disconnect();
     this.controls.dispose();
     if (this.boneAssembly) {
@@ -573,6 +763,7 @@ export class Fracture3DScene {
     }
     this.clearGroup(this.neurovascularGroup);
     this.clearGroup(this.forceArrowsGroup);
+    this.envTexture?.dispose();
     this.materials.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

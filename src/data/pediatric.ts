@@ -1,6 +1,6 @@
-import type { FractureTopic } from '../types/fracture';
+import type { RawFractureTopic } from '../types/fracture';
 
-export const PEDIATRIC_TOPICS: FractureTopic[] = [
+export const PEDIATRIC_TOPICS: RawFractureTopic[] = [
   {
     id: 'peds-physeal',
     name: 'Physeal (Growth Plate) Fractures',

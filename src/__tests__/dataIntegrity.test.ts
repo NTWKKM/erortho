@@ -97,6 +97,15 @@ describe('FRACTURE_TOPICS data integrity', () => {
         `${ctx} imaging.radiographicParameters`,
       ).toBeGreaterThan(0);
 
+      // Quick ER Action card
+      expect(isNonEmptyString(topic.quickAction.splint), `${ctx} quickAction.splint`).toBe(true);
+      expect(isNonEmptyString(topic.quickAction.nvCheck), `${ctx} quickAction.nvCheck`).toBe(true);
+      expect(
+        isNonEmptyString(topic.quickAction.consultTrigger),
+        `${ctx} quickAction.consultTrigger`,
+      ).toBe(true);
+      expect(isNonEmptyString(topic.quickAction.erPearl), `${ctx} quickAction.erPearl`).toBe(true);
+
       // Red flags
       expect(topic.redFlags.urgentConsult.length, `${ctx} redFlags.urgentConsult`).toBeGreaterThan(
         0,

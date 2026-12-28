@@ -441,9 +441,9 @@ export const ADULT_UPPER_XRAYS: Record<string, XrayImage[]> = {
   'dr-colles': [
     {
       src: '/xrays/adult-distal-radius/dr-colles.webp',
-      alt: 'PA and lateral wrist radiographs of Colles fracture',
+      alt: 'Lateral wrist radiograph of Colles fracture',
       caption: 'Classic Colles distal radius fracture demonstrating dorsal angulation and dorsal displacement (\'dinner-fork deformity\').',
-      view: 'PA & Lateral',
+      view: 'Lateral',
       source: 'OrthoBullets',
       sourceUrl: 'https://www.orthobullets.com/trauma/1027/distal-radius-fractures',
     },

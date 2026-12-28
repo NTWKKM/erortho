@@ -15,11 +15,12 @@ import { ManagementSection } from './ManagementSection';
 import { RedFlagsBanner } from './RedFlagsBanner';
 import { XrayPanel } from './XrayPanel';
 
-type SectionTab = 'types' | 'imaging' | 'decision' | 'management';
+export type SectionTab = 'types' | 'imaging' | 'decision' | 'management';
 
 interface DetailPanelProps {
   topic: FractureTopic;
   isDark: boolean;
+  requestedTab?: { tab: SectionTab; nonce: number } | null;
 }
 
 const DEFAULT_MGMT_META: Record<
@@ -51,14 +52,20 @@ const TABS: { id: SectionTab; label: string; icon: React.ComponentType<{ classNa
     { id: 'management', label: 'Management', icon: Stethoscope },
   ];
 
-export function DetailPanel({ topic, isDark }: DetailPanelProps) {
-  const [activeTab, setActiveTab] = useState<SectionTab>('types');
+export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
+  const [activeTab, setActiveTab] = useState<SectionTab>(requestedTab?.tab ?? 'types');
   const [subtypeIndex, setSubtypeIndex] = useState(0);
 
   useEffect(() => {
     setSubtypeIndex(0);
     setActiveTab('types');
   }, [topic.id]);
+
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab.tab);
+    }
+  }, [requestedTab]);
 
   const activeSubtype = topic.subtypes[subtypeIndex] ?? topic.subtypes[0];
   const mgmtMeta = activeSubtype ? DEFAULT_MGMT_META[activeSubtype.defaultManagement] : null;

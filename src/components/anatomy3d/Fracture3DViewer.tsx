@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Maximize2,
-  Pause,
-  Play,
   RotateCcw,
   Tag,
   Wrench,
@@ -24,6 +22,8 @@ export interface Fracture3DViewerProps {
   patientGroup: PatientGroup;
   isDark: boolean;
   compact?: boolean;
+  /** Optional camera preset auto-synced to the active X-ray film projection (AP / Lat / Obl) */
+  syncedCameraPreset?: CameraPreset;
   onExpandFullscreen?: () => void;
   className?: string;
 }
@@ -104,6 +104,7 @@ export function Fracture3DViewer({
   patientGroup,
   isDark,
   compact = false,
+  syncedCameraPreset,
   onExpandFullscreen,
   className = '',
 }: Fracture3DViewerProps) {
@@ -113,10 +114,13 @@ export function Fracture3DViewer({
   const lineElsRef = useRef<Record<string, SVGPolylineElement | null>>({});
   const dotElsRef = useRef<Record<string, SVGCircleElement | null>>({});
 
+  const DEFAULT_DISPLACEMENT = 60;
+  const DEFAULT_FRACTURE_GAP = 60;
+
   const [renderMode, setRenderMode] = useState<RenderMode>('anatomical');
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('orbit');
-  const [displacement, setDisplacement] = useState<number>(100);
-  const [playing, setPlaying] = useState<boolean>(true);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>(syncedCameraPreset ?? 'ap');
+  const [displacement, setDisplacement] = useState<number>(DEFAULT_DISPLACEMENT);
+  const [fractureGap, setFractureGap] = useState<number>(DEFAULT_FRACTURE_GAP);
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
@@ -229,18 +233,31 @@ export function Fracture3DViewer({
     sceneRef.current?.setTheme(isDark);
   }, [isDark]);
 
+  const syncedPresetRef = useRef<CameraPreset | undefined>(syncedCameraPreset);
+  syncedPresetRef.current = syncedCameraPreset;
+
   // Sync active fracture topic & subtype
   useEffect(() => {
+    const initialPreset = syncedPresetRef.current ?? 'ap';
     setShowFixation(false);
-    setDisplacement(100);
-    setCameraPreset('orbit');
+    setDisplacement(DEFAULT_DISPLACEMENT);
+    setFractureGap(DEFAULT_FRACTURE_GAP);
+    setCameraPreset(initialPreset);
     const scene = sceneRef.current;
     if (!scene) return;
     scene.setShowFixation(false);
-    scene.setDisplacement(1);
+    scene.setDisplacement(DEFAULT_DISPLACEMENT / 100);
+    scene.setFractureGap(DEFAULT_FRACTURE_GAP / 100);
     scene.setFracture(topicConfig, subtypeProfile);
-    scene.setCameraPreset('orbit');
+    scene.setCameraPreset(initialPreset, true);
   }, [topicConfig, subtypeProfile]);
+
+  // Follow synced X-ray projection when user switches radiograph film view pills
+  useEffect(() => {
+    if (!syncedCameraPreset) return;
+    setCameraPreset(syncedCameraPreset);
+    sceneRef.current?.setCameraPreset(syncedCameraPreset);
+  }, [syncedCameraPreset]);
 
   useEffect(() => {
     sceneRef.current?.setRenderMode(renderMode);
@@ -251,8 +268,8 @@ export function Fracture3DViewer({
   }, [displacement]);
 
   useEffect(() => {
-    sceneRef.current?.setPlaying(playing);
-  }, [playing]);
+    sceneRef.current?.setFractureGap(fractureGap / 100);
+  }, [fractureGap]);
 
   useEffect(() => {
     sceneRef.current?.setShowFixation(showFixation);
@@ -264,18 +281,24 @@ export function Fracture3DViewer({
   }
 
   function handleReset() {
-    setCameraPreset('orbit');
+    const targetPreset = syncedCameraPreset ?? 'ap';
+    setCameraPreset(targetPreset);
     setShowFixation(false);
-    setDisplacement(100);
-    setPlaying(true);
-    sceneRef.current?.setCameraPreset('orbit');
+    setDisplacement(DEFAULT_DISPLACEMENT);
+    setFractureGap(DEFAULT_FRACTURE_GAP);
+    sceneRef.current?.setCameraPreset(targetPreset);
   }
 
   const fixationAvailable = subtypeProfile.fixation !== 'none';
 
   return (
     <div
-      className={`relative flex flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-gradient-to-b from-[#f3f1ec] via-[#eae6dc] to-[#dfd9cd] dark:border-[#243040] dark:from-[#0f1722] dark:via-[#0b1119] dark:to-[#070b11] ${
+      data-testid="fracture-3d-viewer"
+      data-anatomy-source={anatomySource}
+      data-camera-preset={cameraPreset}
+      data-displacement={showFixation ? 0 : displacement}
+      data-gap={showFixation ? 0 : fractureGap}
+      className={`relative flex flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-gradient-to-b from-[#d8e1ea] via-[#e2e8ef] to-[#cdd8e3] dark:border-[#243040] dark:from-[#0f1722] dark:via-[#0b1119] dark:to-[#070b11] ${
         compact ? 'aspect-[4/3] min-h-[300px]' : 'aspect-[4/3] min-h-[360px]'
       } ${className}`}
       aria-label={`Interactive 3D living anatomy model of ${subtypeName}`}
@@ -341,7 +364,7 @@ export function Fracture3DViewer({
               ref={(el) => {
                 labelElsRef.current[lbl.id] = el;
               }}
-              className={`absolute top-0 left-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none shadow-xs backdrop-blur-xs transition-opacity duration-150 ${
+              className={`absolute top-0 left-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none shadow-xs transition-opacity duration-150 ${
                 TONE_CLASS[lbl.tone] ?? TONE_CLASS.anatomy
               }`}
               style={{ opacity: 0 }}
@@ -355,7 +378,7 @@ export function Fracture3DViewer({
       {/* Top HUD Bar */}
       <div className="pointer-events-none relative z-20 flex flex-wrap items-start justify-between gap-1.5 p-2">
         {/* Camera Presets */}
-        <div className="pointer-events-auto inline-flex items-center rounded-lg border border-black/10 bg-white/80 p-0.5 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#0d141d]/80">
+        <div className="pointer-events-auto inline-flex items-center rounded-lg border border-black/10 bg-white/92 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#0d141d]/92">
           {CAMERA_PRESETS.map((p) => (
             <button
               key={p.id}
@@ -383,7 +406,7 @@ export function Fracture3DViewer({
 
         {/* Render Mode + Labels + Expand */}
         <div className="pointer-events-auto flex items-center gap-1">
-          <div className="inline-flex items-center rounded-lg border border-black/10 bg-white/80 p-0.5 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#0d141d]/80">
+          <div className="inline-flex items-center rounded-lg border border-black/10 bg-white/92 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#0d141d]/92">
             {RENDER_MODES.map((m) => (
               <button
                 key={m.id}
@@ -406,10 +429,10 @@ export function Fracture3DViewer({
             aria-pressed={showLabels}
             title="Toggle 3D anatomy labels"
             aria-label="Toggle 3D anatomy labels"
-            className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border shadow-xs backdrop-blur-md transition-colors ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border shadow-xs transition-colors ${
               showLabels
                 ? 'border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                : 'border-black/10 bg-white/80 text-[var(--text-muted)] dark:border-white/10 dark:bg-[#0d141d]/80'
+                : 'border-black/10 bg-white/92 text-[var(--text-muted)] dark:border-white/10 dark:bg-[#0d141d]/92'
             }`}
           >
             <Tag className="h-3 w-3" aria-hidden="true" />
@@ -421,7 +444,7 @@ export function Fracture3DViewer({
               onClick={onExpandFullscreen}
               title="Expand 3D viewer"
               aria-label="Expand 3D viewer"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/10 bg-white/80 text-[var(--text-secondary)] shadow-xs backdrop-blur-md transition-colors hover:text-[var(--text-primary)] dark:border-white/10 dark:bg-[#0d141d]/80"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/10 bg-white/92 text-[var(--text-secondary)] shadow-xs transition-colors hover:text-[var(--text-primary)] dark:border-white/10 dark:bg-[#0d141d]/92"
             >
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -430,39 +453,53 @@ export function Fracture3DViewer({
       </div>
 
       {/* Bottom Interactive Control Bar */}
-      <div className="pointer-events-auto relative z-20 mt-auto border-t border-black/10 bg-white/82 px-2.5 py-1.5 backdrop-blur-md dark:border-white/10 dark:bg-[#0d141d]/85">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? 'Pause living motion' : 'Play living motion'}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/50"
-            >
-              {playing ? (
-                <Pause className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Play className="h-3 w-3" aria-hidden="true" />
-              )}
-            </button>
-
-            <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">
-              <span className="hidden shrink-0 sm:inline">Deform</span>
+      <div className="pointer-events-auto relative z-20 mt-auto border-t border-black/10 bg-white/92 px-2.5 py-1.5 dark:border-white/10 dark:bg-[#0d141d]/94">
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            {/* Clinical Displacement Axis (0-200%) */}
+            <label className="flex min-w-[118px] flex-1 items-center gap-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+              <span className="shrink-0">Displace</span>
               <input
                 type="range"
+                data-testid="displacement-slider"
                 min={0}
-                max={100}
+                max={200}
+                step={5}
                 value={showFixation ? 0 : displacement}
                 onChange={(e) => {
                   setShowFixation(false);
-                  setPlaying(false);
                   setDisplacement(Number(e.target.value));
                 }}
                 aria-label="Fracture displacement percentage"
-                className="h-1 w-full min-w-[56px] max-w-[120px] accent-[var(--accent-primary)]"
+                className="h-1 w-full min-w-[48px] max-w-[96px] accent-[var(--accent-primary)]"
+              />
+              <span className="w-8 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                {showFixation ? '0%' : `${displacement}%`}
+              </span>
+            </label>
+
+            {/* Fracture Gap / Split Separation Axis (0-100%) */}
+            <label
+              title="Pull bone fragments apart along the fracture plane to inspect the break line clearly"
+              className="flex min-w-[106px] flex-1 items-center gap-1.5 text-[10px] font-semibold text-[var(--text-secondary)]"
+            >
+              <span className="shrink-0">Gap</span>
+              <input
+                type="range"
+                data-testid="gap-slider"
+                min={0}
+                max={100}
+                step={5}
+                value={showFixation ? 0 : fractureGap}
+                onChange={(e) => {
+                  setShowFixation(false);
+                  setFractureGap(Number(e.target.value));
+                }}
+                aria-label="Fracture gap separation percentage"
+                className="h-1 w-full min-w-[44px] max-w-[88px] accent-rose-600 dark:accent-rose-400"
               />
               <span className="w-7 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
-                {showFixation ? '0%' : `${displacement}%`}
+                {showFixation ? '0%' : `${fractureGap}%`}
               </span>
             </label>
           </div>
