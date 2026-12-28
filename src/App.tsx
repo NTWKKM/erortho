@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { TopicNavBar } from './components/TopicNavBar';
 import { DetailPanel, type SectionTab } from './components/DetailPanel';
 import { ERQuickView, type AtlasJumpTab } from './components/ERQuickView';
+import { OpenFractureModal } from './components/OpenFractureModal';
 import { MODE_STORAGE_KEY, resolveInitialAppMode } from './utils/viewMode';
 
 const THEME_STORAGE_KEY = 'erortho-theme';
@@ -41,6 +42,7 @@ function getInitialAppMode(): AppViewMode {
 
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(getInitialDark);
+  const [isOpenFxModalOpen, setIsOpenFxModalOpen] = useState<boolean>(false);
   const [appMode, setAppMode] = useState<AppViewMode>(getInitialAppMode);
   const [requestedAtlasTab, setRequestedAtlasTab] = useState<{
     tab: SectionTab;
@@ -132,6 +134,7 @@ export function App() {
         patientGroup={patientGroup}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
+        onOpenOpenFxGuide={() => setIsOpenFxModalOpen(true)}
         onSelectTopic={handleSelectFromSearch}
       />
 
@@ -171,6 +174,12 @@ export function App() {
           )}
         </section>
       </main>
+
+      <OpenFractureModal
+        isOpen={isOpenFxModalOpen}
+        initialPatientGroup={patientGroup}
+        onClose={() => setIsOpenFxModalOpen(false)}
+      />
     </div>
   );
 }

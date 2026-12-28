@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bone, Moon, Search, Sun, X } from 'lucide-react';
+import { Bone, Moon, Search, Sun, Syringe, X } from 'lucide-react';
 import type { FractureId, FractureTopic, PatientGroup } from '../types/fracture';
 
 interface HeaderProps {
@@ -7,6 +7,7 @@ interface HeaderProps {
   patientGroup: PatientGroup;
   isDark: boolean;
   onToggleTheme: () => void;
+  onOpenOpenFxGuide: () => void;
   onSelectTopic: (id: FractureId, group: PatientGroup) => void;
 }
 
@@ -14,6 +15,7 @@ export function Header({
   topics,
   isDark,
   onToggleTheme,
+  onOpenOpenFxGuide,
   onSelectTopic,
 }: HeaderProps) {
   const [query, setQuery] = useState('');
@@ -147,8 +149,19 @@ export function Header({
           )}
         </div>
 
-        {/* Zone 3: Single Primary Chrome Action */}
-        <div className="order-2 flex shrink-0 items-center sm:order-3">
+        {/* Zone 3: Quick Clinical Utility & Theme Chrome Actions */}
+        <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
+          <button
+            type="button"
+            onClick={onOpenOpenFxGuide}
+            data-testid="open-fx-guide-button"
+            aria-label="Open Gustilo-Anderson Open Fracture Guide"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-card border border-status-op/40 bg-status-op-bg px-3 text-xs font-medium text-status-op transition-colors hover:border-status-op hover:bg-status-op hover:text-paper-2"
+          >
+            <Syringe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Open Fx Guide</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleTheme}
