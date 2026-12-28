@@ -131,6 +131,8 @@ export interface AnatomyMaterials {
   hardware: THREE.MeshStandardMaterial;
   hardwareAccent: THREE.MeshStandardMaterial;
   forceArrow: THREE.MeshStandardMaterial;
+  forceArrowImpact: THREE.MeshStandardMaterial;
+  forceArrowAccent: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
@@ -316,11 +318,29 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
   const forceArrow = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: new THREE.Color(0xb45309),
-    emissiveIntensity: 0.4,
-    roughness: 0.35,
-    metalness: 0.1,
+    emissiveIntensity: 0.34,
+    roughness: 0.32,
+    metalness: 0.16,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
+  });
+
+  const forceArrowImpact = new THREE.MeshStandardMaterial({
+    color: 0xea580c,
+    emissive: new THREE.Color(0x9a3412),
+    emissiveIntensity: 0.38,
+    roughness: 0.28,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.95,
+  });
+
+  const forceArrowAccent = new THREE.MeshStandardMaterial({
+    color: isDark ? 0xfef3c7 : 0xfffbeb,
+    emissive: new THREE.Color(0xd97706),
+    emissiveIntensity: 0.22,
+    roughness: 0.18,
+    metalness: 0.62,
   });
 
   const allMaterials: THREE.Material[] = [
@@ -339,6 +359,8 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     hardware,
     hardwareAccent,
     forceArrow,
+    forceArrowImpact,
+    forceArrowAccent,
   ];
 
   return {
@@ -357,6 +379,8 @@ export function createAnatomyMaterials(isDark: boolean): AnatomyMaterials {
     hardware,
     hardwareAccent,
     forceArrow,
+    forceArrowImpact,
+    forceArrowAccent,
     dispose: () => {
       for (const m of allMaterials) m.dispose();
     },

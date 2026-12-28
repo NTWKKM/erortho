@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Maximize2,
+  MoveUpRight,
   RotateCcw,
   Tag,
   Wrench,
 } from 'lucide-react';
 import type { FractureId, PatientGroup } from '../../types/fracture';
+import { compute2DArrowSvgGeometry } from '../../utils/forceArrowMath';
 import { getFracture3DConfig } from './fractureConfigs';
-import { Fracture3DScene, type ProjectedLabel } from './Fracture3DScene';
+import {
+  Fracture3DScene,
+  type ForceArrowMeta,
+  type ProjectedForceArrow,
+  type ProjectedLabel,
+} from './Fracture3DScene';
 import {
   FIXATION_LABELS,
   type AnatomyLabelAnchor,
@@ -45,6 +52,7 @@ const TONE_CLASS: Record<string, string> = {
   anatomy: 'border-tone-anatomy/45 bg-tone-anatomy-bg text-tone-anatomy',
   fracture: 'border-tone-fracture/55 bg-tone-fracture-bg text-tone-fracture',
   risk: 'border-tone-risk/55 bg-tone-risk-bg text-tone-risk',
+  force: 'border-tone-risk/65 bg-tone-risk-bg text-tone-risk',
   physis: 'border-tone-physis/55 bg-tone-physis-bg text-tone-physis',
   artery: 'border-tone-artery/55 bg-tone-artery-bg text-tone-artery',
   nerve: 'border-tone-nerve/55 bg-tone-nerve-bg text-tone-nerve',
@@ -54,6 +62,7 @@ const TONE_STROKE: Record<string, string> = {
   anatomy: 'var(--color-tone-anatomy)',
   fracture: 'var(--color-tone-fracture)',
   risk: 'var(--color-tone-risk)',
+  force: 'var(--color-tone-risk)',
   physis: 'var(--color-tone-physis)',
   artery: 'var(--color-tone-artery)',
   nerve: 'var(--color-tone-nerve)',
@@ -107,6 +116,11 @@ export function Fracture3DViewer({
   const labelElsRef = useRef<Record<string, HTMLDivElement | null>>({});
   const lineElsRef = useRef<Record<string, SVGPolylineElement | null>>({});
   const dotElsRef = useRef<Record<string, SVGCircleElement | null>>({});
+  const forceGroupRefs = useRef<Record<string, SVGGElement | null>>({});
+  const forceHaloRefs = useRef<Record<string, SVGLineElement | null>>({});
+  const forceShaftRefs = useRef<Record<string, SVGLineElement | null>>({});
+  const forceHeadRefs = useRef<Record<string, SVGPolygonElement | null>>({});
+  const forceDotRefs = useRef<Record<string, SVGCircleElement | null>>({});
 
   const DEFAULT_DISPLACEMENT = 60;
   const DEFAULT_FRACTURE_GAP = 60;
@@ -116,10 +130,12 @@ export function Fracture3DViewer({
   const [displacement, setDisplacement] = useState<number>(DEFAULT_DISPLACEMENT);
   const [fractureGap, setFractureGap] = useState<number>(DEFAULT_FRACTURE_GAP);
   const [showLabels, setShowLabels] = useState<boolean>(true);
+  const [showForces, setShowForces] = useState<boolean>(true);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
   const [anatomySource, setAnatomySource] = useState<'real' | 'procedural'>('procedural');
   const [liveLabels, setLiveLabels] = useState<AnatomyLabelAnchor[]>([]);
+  const [liveForces, setLiveForces] = useState<ForceArrowMeta[]>([]);
 
   const { topicConfig, subtypeProfile } = useMemo(
     () => getFracture3DConfig(fractureId, subtypeId),
@@ -138,6 +154,76 @@ export function Fracture3DViewer({
         onWebGLContextLost: () => setWebglError(true),
         onAnatomySourceChange: (src) => setAnatomySource(src),
         onLabelsChange: (labels) => setLiveLabels(labels),
+        onForcesChange: (forces) => setLiveForces(forces),
+        onProjectedForces: (projectedForces: ProjectedForceArrow[]) => {
+          const w = el.clientWidth;
+          const h = el.clientHeight;
+          if (w <= 0 || h <= 0) return;
+
+          for (const item of projectedForces) {
+            const grp = forceGroupRefs.current[item.id];
+            const halo = forceHaloRefs.current[item.id];
+            const shaft = forceShaftRefs.current[item.id];
+            const head = forceHeadRefs.current[item.id];
+            const dot = forceDotRefs.current[item.id];
+            if (!grp) continue;
+
+            const inBounds =
+              item.visible &&
+              item.contactX >= -40 &&
+              item.contactX <= w + 40 &&
+              item.contactY >= -40 &&
+              item.contactY <= h + 40;
+
+            if (!inBounds) {
+              grp.style.opacity = '0';
+              continue;
+            }
+
+            grp.style.opacity = '1';
+            if (dot) {
+              dot.setAttribute('cx', item.contactX.toFixed(1));
+              dot.setAttribute('cy', item.contactY.toFixed(1));
+            }
+
+            const g = compute2DArrowSvgGeometry(
+              item.tailX,
+              item.tailY,
+              item.tipX,
+              item.tipY,
+              { headLength: 8.5, headHalfWidth: 3.1, minDrawablePx: 9 },
+            );
+
+            if (g.drawable) {
+              const x1 = g.shaftX1.toFixed(1);
+              const y1 = g.shaftY1.toFixed(1);
+              const x2 = g.shaftX2.toFixed(1);
+              const y2 = g.shaftY2.toFixed(1);
+              if (halo) {
+                halo.style.opacity = '0.58';
+                halo.setAttribute('x1', x1);
+                halo.setAttribute('y1', y1);
+                halo.setAttribute('x2', x2);
+                halo.setAttribute('y2', y2);
+              }
+              if (shaft) {
+                shaft.style.opacity = '1';
+                shaft.setAttribute('x1', x1);
+                shaft.setAttribute('y1', y1);
+                shaft.setAttribute('x2', x2);
+                shaft.setAttribute('y2', y2);
+              }
+              if (head) {
+                head.style.opacity = '1';
+                head.setAttribute('points', g.headPoints);
+              }
+            } else {
+              if (halo) halo.style.opacity = '0';
+              if (shaft) shaft.style.opacity = '0';
+              if (head) head.style.opacity = '0';
+            }
+          }
+        },
         onProjectedLabels: (projected: ProjectedLabel[]) => {
           const w = el.clientWidth;
           const h = el.clientHeight;
@@ -269,6 +355,10 @@ export function Fracture3DViewer({
     sceneRef.current?.setShowFixation(showFixation);
   }, [showFixation]);
 
+  useEffect(() => {
+    sceneRef.current?.setShowForces(showForces);
+  }, [showForces]);
+
   function handleCamera(preset: CameraPreset) {
     setCameraPreset(preset);
     sceneRef.current?.setCameraPreset(preset);
@@ -292,6 +382,7 @@ export function Fracture3DViewer({
       data-camera-preset={cameraPreset}
       data-displacement={showFixation ? 0 : displacement}
       data-gap={showFixation ? 0 : fractureGap}
+      data-show-forces={showForces && !showFixation}
       className={`relative flex flex-col overflow-hidden rounded-control border border-rule bg-gradient-to-b from-stage-from via-stage-via to-stage-to ${
         compact ? 'aspect-[4/3] min-h-[290px]' : 'aspect-[4/3] min-h-[340px]'
       } ${className}`}
@@ -313,6 +404,67 @@ export function Fracture3DViewer({
             Switch to the X-ray tab to inspect the clinical radiograph for {subtypeName}.
           </p>
         </div>
+      )}
+
+      {/* Slim 2D SVG Deforming Force Arrows (Fragment-Locked in 3D Space) */}
+      {showForces && !showFixation && !webglError && liveForces.length > 0 && (
+        <svg
+          data-testid="force-arrows-2d-svg"
+          className="pointer-events-none absolute inset-0 z-[9] h-full w-full overflow-hidden"
+          aria-hidden="true"
+        >
+          {liveForces.map((force) => {
+            const color =
+              force.kind === 'impact'
+                ? 'var(--color-status-op)'
+                : 'var(--color-tone-risk)';
+            const isImpact = force.kind === 'impact';
+            return (
+              <g
+                key={force.id}
+                ref={(el) => {
+                  forceGroupRefs.current[force.id] = el;
+                }}
+                style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              >
+                <line
+                  ref={(el) => {
+                    forceHaloRefs.current[force.id] = el;
+                  }}
+                  stroke="var(--color-paper-2)"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <line
+                  ref={(el) => {
+                    forceShaftRefs.current[force.id] = el;
+                  }}
+                  stroke={color}
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                />
+                <polygon
+                  ref={(el) => {
+                    forceHeadRefs.current[force.id] = el;
+                  }}
+                  fill={color}
+                  stroke="var(--color-paper-2)"
+                  strokeWidth="0.65"
+                  strokeLinejoin="round"
+                />
+                <circle
+                  ref={(el) => {
+                    forceDotRefs.current[force.id] = el;
+                  }}
+                  r={isImpact ? '2.6' : '2.1'}
+                  fill={isImpact ? 'none' : color}
+                  stroke={isImpact ? color : 'var(--color-paper-2)'}
+                  strokeWidth={isImpact ? '1.35' : '0.9'}
+                />
+              </g>
+            );
+          })}
+        </svg>
       )}
 
       {/* Projected 3D Callout Labels with Hairline Leaders */}
@@ -413,6 +565,22 @@ export function Fracture3DViewer({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            data-testid="toggle-forces-btn"
+            onClick={() => setShowForces((f) => !f)}
+            aria-pressed={showForces}
+            title="Toggle deforming force vectors"
+            aria-label="Toggle deforming force vectors"
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-control border transition-colors ${
+              showForces && !showFixation
+                ? 'border-tone-risk/60 bg-tone-risk-bg text-tone-risk'
+                : 'border-hud-border bg-hud-bg/95 text-muted hover:text-ink'
+            }`}
+          >
+            <MoveUpRight className="h-3 w-3" aria-hidden="true" />
+          </button>
 
           <button
             type="button"

@@ -7,6 +7,7 @@ import {
   formatVesselLabel,
   loadAnatomicalArchetype,
 } from './anatomicalMeshLoader';
+import { buildForceArrowAnchor, type BuiltForceArrowAnchor } from './forceArrowGeometry';
 import { buildFixationHardware } from './hardwareGeometry';
 import { createAnatomyMaterials, type AnatomyMaterials } from './materials';
 import {
@@ -19,6 +20,7 @@ import type {
   AnatomyLabelAnchor,
   BoneArchetype,
   CameraPreset,
+  ForceVectorKind,
   RenderMode,
   Subtype3DProfile,
   Topic3DConfig,
@@ -58,10 +60,30 @@ export interface ProjectedLabel {
   visible: boolean;
 }
 
+export interface ForceArrowMeta {
+  id: string;
+  kind: ForceVectorKind;
+  labelText: string;
+}
+
+export interface ProjectedForceArrow {
+  id: string;
+  kind: ForceVectorKind;
+  contactX: number;
+  contactY: number;
+  tailX: number;
+  tailY: number;
+  tipX: number;
+  tipY: number;
+  visible: boolean;
+}
+
 export interface Fracture3DSceneOptions {
   isDark: boolean;
   onProjectedLabels?: (labels: ProjectedLabel[]) => void;
   onLabelsChange?: (labels: AnatomyLabelAnchor[]) => void;
+  onForcesChange?: (forces: ForceArrowMeta[]) => void;
+  onProjectedForces?: (forces: ProjectedForceArrow[]) => void;
   onWebGLContextLost?: () => void;
   onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
 }
@@ -99,6 +121,7 @@ export class Fracture3DScene {
   private currentPreset: CameraPreset = 'orbit';
   private renderMode: RenderMode = 'anatomical';
   private showFixation = false;
+  private showForces = true;
   private targetDisplacement = 0.6;
   private currentDisplacement = 0.6;
   private targetGap = 0.6;
@@ -108,9 +131,15 @@ export class Fracture3DScene {
   private camTargetPos: THREE.Vector3 | null = null;
   private camTargetLook: THREE.Vector3 | null = null;
   private arteryMeshes: THREE.Mesh[] = [];
+  private realArteryMeshes: THREE.Mesh[] = [];
+  private realNerveMeshes: THREE.Mesh[] = [];
+  private builtForceArrows: BuiltForceArrowAnchor[] = [];
   private labelAnchors: AnatomyLabelAnchor[] = [];
+  private labelObjectMap = new Map<string, THREE.Object3D>();
   private onProjectedLabels?: (labels: ProjectedLabel[]) => void;
   private onLabelsChange?: (labels: AnatomyLabelAnchor[]) => void;
+  private onForcesChange?: (forces: ForceArrowMeta[]) => void;
+  private onProjectedForces?: (forces: ProjectedForceArrow[]) => void;
   private onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
   private loadToken = 0;
   private projVec = new THREE.Vector3();
@@ -127,6 +156,8 @@ export class Fracture3DScene {
     this.isSoftwareGl = detectSoftwareWebGL();
     this.onProjectedLabels = options.onProjectedLabels;
     this.onLabelsChange = options.onLabelsChange;
+    this.onForcesChange = options.onForcesChange;
+    this.onProjectedForces = options.onProjectedForces;
     this.onAnatomySourceChange = options.onAnatomySourceChange;
 
     this.scene = new THREE.Scene();
@@ -241,6 +272,65 @@ export class Fracture3DScene {
     }
   }
 
+  private clearForceArrows(): void {
+    for (const arrow of this.builtForceArrows) {
+      arrow.root.parent?.remove(arrow.root);
+    }
+    this.builtForceArrows = [];
+    this.clearGroup(this.forceArrowsGroup);
+  }
+
+  private emitForceMeta(): void {
+    const visible = this.showForces && !this.showFixation;
+    this.onForcesChange?.(
+      visible
+        ? this.builtForceArrows.map((a) => ({
+            id: a.id,
+            kind: a.kind,
+            labelText: a.labelText,
+          }))
+        : [],
+    );
+  }
+
+  private syncForceVisibility(): void {
+    const visible = this.showForces && !this.showFixation;
+    this.forceArrowsGroup.visible = visible;
+    for (const arrow of this.builtForceArrows) {
+      arrow.root.visible = visible;
+    }
+    this.emitForceMeta();
+  }
+
+  private rebuildForceArrows(topic: Topic3DConfig, profile: Subtype3DProfile): void {
+    this.clearForceArrows();
+    const forces = profile.deformingForces ?? topic.defaultDeformingForces;
+    const assembly = this.boneAssembly;
+
+    for (let i = 0; i < forces.length; i++) {
+      const force = forces[i];
+      const desiredAttach = force.attachTo ?? (force.kind === 'impact' ? 'world' : 'distal');
+
+      let parentGroup: THREE.Group = this.forceArrowsGroup;
+      let pivot: THREE.Vector3 | null = null;
+
+      if (assembly) {
+        if (desiredAttach === 'distal' && assembly.distalGroup.children.length > 0) {
+          parentGroup = assembly.distalGroup;
+          pivot = assembly.distalPivot ?? null;
+        } else if (desiredAttach === 'proximal' || desiredAttach === 'distal') {
+          parentGroup = assembly.proximalGroup;
+        }
+      }
+
+      const built = buildForceArrowAnchor(force, i, pivot);
+      parentGroup.add(built.root);
+      this.builtForceArrows.push(built);
+    }
+
+    this.syncForceVisibility();
+  }
+
   public setTheme(isDark: boolean): void {
     if (this.isDark === isDark) return;
     this.isDark = isDark;
@@ -290,6 +380,7 @@ export class Fracture3DScene {
     realNerves: THREE.Mesh[] = [],
   ): void {
     const labels: AnatomyLabelAnchor[] = [];
+    this.labelObjectMap.clear();
     const seenNormalized = new Set<string>();
     const norm = (s: string) =>
       s
@@ -298,7 +389,21 @@ export class Fracture3DScene {
         .replace(/\b(artery|nerve|a|n|branch|br)\b/g, '')
         .trim();
 
-    // 1. Real BodyParts3D arterial meshes (anchored at actual 3D mesh center)
+    // 1. Live deforming force vector callouts (track moving fragments dynamically)
+    if (this.showForces && !this.showFixation) {
+      for (const arrow of this.builtForceArrows) {
+        labels.push({
+          id: arrow.id,
+          text: arrow.labelText,
+          position: [0, 0, 0],
+          tone: 'force',
+        });
+        this.labelObjectMap.set(arrow.id, arrow.labelAnchor);
+        seenNormalized.add(norm(arrow.labelText));
+      }
+    }
+
+    // 2. Real BodyParts3D arterial meshes (anchored at actual 3D mesh center)
     for (let i = 0; i < realArteries.length; i++) {
       const m = realArteries[i];
       m.geometry.computeBoundingBox();
@@ -319,7 +424,7 @@ export class Fracture3DScene {
       seenNormalized.add(norm(text));
     }
 
-    // 2. Real BodyParts3D nerve meshes (if present)
+    // 3. Real BodyParts3D nerve meshes (if present)
     for (const m of realNerves) {
       m.geometry.computeBoundingBox();
       const box = m.geometry.boundingBox;
@@ -336,7 +441,7 @@ export class Fracture3DScene {
       seenNormalized.add(norm(text));
     }
 
-    // 3. Procedural neurovascular structures (all nerves + fallback arteries)
+    // 4. Procedural neurovascular structures (all nerves + fallback arteries)
     const skipProcArteries = realArteries.length > 0;
     for (let i = 0; i < topic.neurovascular.length; i++) {
       const nv = topic.neurovascular[i];
@@ -356,10 +461,10 @@ export class Fracture3DScene {
       });
     }
 
-    // 4. Keep non-duplicate anatomical / fracture / physis labels from topic config
+    // 5. Keep non-duplicate anatomical / fracture / physis labels from topic config
     for (const lbl of topic.labels) {
       const key = norm(lbl.text);
-      if (lbl.tone === 'risk' && seenNormalized.has(key)) continue;
+      if ((lbl.tone === 'risk' || lbl.tone === 'fracture') && seenNormalized.has(key)) continue;
       labels.push(lbl);
     }
 
@@ -395,8 +500,10 @@ export class Fracture3DScene {
       this.hardwareGroup = null;
     }
     this.clearGroup(this.neurovascularGroup);
-    this.clearGroup(this.forceArrowsGroup);
+    this.clearForceArrows();
     this.arteryMeshes = [];
+    this.realArteryMeshes = [];
+    this.realNerveMeshes = [];
 
     // Build instant procedural bone assembly (seamless fallback & zero blank frame)
     this.boneAssembly = buildBoneAssembly(
@@ -419,8 +526,9 @@ export class Fracture3DScene {
     this.hardwareGroup.visible = this.showFixation && profile.fixation !== 'none';
     this.orientationGroup.add(this.hardwareGroup);
 
-    // Build procedural neurovascular structures at risk
+    // Build procedural neurovascular structures at risk & initial force vectors
     this.rebuildProceduralNeurovascular(topic, false);
+    this.rebuildForceArrows(topic, profile);
     this.updateActiveLabels(topic);
 
     // Asynchronously upgrade to real BodyParts3D GLB anatomy when available
@@ -435,6 +543,7 @@ export class Fracture3DScene {
         this.materials,
       );
 
+      this.clearForceArrows();
       if (this.boneAssembly) {
         this.orientationGroup.remove(this.boneAssembly.root);
         this.boneAssembly.root.traverse((obj) => {
@@ -446,11 +555,16 @@ export class Fracture3DScene {
       this.boneAssembly.applyRenderMode(this.renderMode, this.materials);
       this.orientationGroup.add(this.boneAssembly.root);
 
+      // Re-anchor force vectors onto the real BodyParts3D fragment groups (with exact distalPivot)
+      this.rebuildForceArrows(topic, profile);
+
       // Replace procedural arteries with real BodyParts3D arterial meshes while keeping
       // clinically critical peripheral nerve paths (median, ulnar, radial, peroneal)
       if (built.arteryMeshes.length > 0 || built.nerveMeshes.length > 0) {
         this.clearGroup(this.neurovascularGroup);
         this.arteryMeshes = [];
+        this.realArteryMeshes = built.arteryMeshes;
+        this.realNerveMeshes = built.nerveMeshes;
         for (const a of built.arteryMeshes) {
           this.neurovascularGroup.add(a);
           this.arteryMeshes.push(a);
@@ -460,8 +574,8 @@ export class Fracture3DScene {
         }
         this.rebuildProceduralNeurovascular(topic, built.arteryMeshes.length > 0);
         this.neurovascularGroup.visible = this.renderMode !== 'xray';
-        this.updateActiveLabels(topic, built.arteryMeshes, built.nerveMeshes);
       }
+      this.updateActiveLabels(topic, this.realArteryMeshes, this.realNerveMeshes);
 
       this.applyDisplacement(
         this.showFixation ? 0 : this.currentDisplacement,
@@ -469,32 +583,6 @@ export class Fracture3DScene {
       );
       this.onAnatomySourceChange?.('real');
     });
-
-    // Build deforming force arrows
-    const forces = profile.deformingForces ?? topic.defaultDeformingForces;
-    for (const f of forces) {
-      const dir = new THREE.Vector3(...f.direction).normalize();
-      const len = Math.max(0.45, new THREE.Vector3(...f.direction).length());
-      const arrowGroup = new THREE.Group();
-      arrowGroup.position.set(...f.origin);
-
-      const shaftLen = len * 0.72;
-      const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.028, 0.028, shaftLen, 10),
-        this.materials.forceArrow,
-      );
-      shaft.position.y = shaftLen / 2;
-
-      const head = new THREE.Mesh(
-        new THREE.ConeGeometry(0.075, len * 0.28, 12),
-        this.materials.forceArrow,
-      );
-      head.position.y = shaftLen + len * 0.14;
-
-      arrowGroup.add(shaft, head);
-      arrowGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      this.forceArrowsGroup.add(arrowGroup);
-    }
 
     this.currentDisplacement = this.showFixation ? 0 : this.targetDisplacement;
     this.currentGap = this.showFixation ? 0 : this.targetGap;
@@ -521,7 +609,19 @@ export class Fracture3DScene {
     if (this.hardwareGroup && this.currentProfile) {
       this.hardwareGroup.visible = show && this.currentProfile.fixation !== 'none';
     }
-    this.forceArrowsGroup.visible = !show;
+    this.syncForceVisibility();
+    if (this.currentTopic) {
+      this.updateActiveLabels(this.currentTopic, this.realArteryMeshes, this.realNerveMeshes);
+    }
+  }
+
+  public setShowForces(show: boolean): void {
+    if (this.showForces === show) return;
+    this.showForces = show;
+    this.syncForceVisibility();
+    if (this.currentTopic) {
+      this.updateActiveLabels(this.currentTopic, this.realArteryMeshes, this.realNerveMeshes);
+    }
   }
 
   public setCameraPreset(preset: CameraPreset, immediate = false): void {
@@ -704,8 +804,6 @@ export class Fracture3DScene {
       this.applyDisplacement(this.currentDisplacement, this.currentGap);
     }
 
-    this.materials.forceArrow.opacity = 0.85;
-
     // Smooth camera preset transition
     if (this.camTargetPos && this.camTargetLook) {
       const alpha = this.isSoftwareGl ? 0.55 : Math.min(1, dt * 6.0);
@@ -722,24 +820,93 @@ export class Fracture3DScene {
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
 
-    // Project 3D label anchors to screen coordinates (DOM ref updated directly by React wrapper)
-    if (this.onProjectedLabels && this.labelAnchors.length > 0) {
-      const w = this.container.clientWidth;
-      const h = this.container.clientHeight;
-      const projected: ProjectedLabel[] = [];
-      for (const anchor of this.labelAnchors) {
-        this.projVec.set(...anchor.position);
-        this.projVec.applyMatrix4(this.orientationGroup.matrixWorld);
-        this.projVec.project(this.camera);
-        const visible = this.projVec.z >= -1 && this.projVec.z <= 1;
-        projected.push({
-          id: anchor.id,
-          x: (this.projVec.x * 0.5 + 0.5) * w,
-          y: (-this.projVec.y * 0.5 + 0.5) * h,
-          visible,
-        });
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    const needsProjection =
+      (Boolean(this.onProjectedLabels) && this.labelAnchors.length > 0) ||
+      (Boolean(this.onProjectedForces) && this.builtForceArrows.length > 0);
+
+    if (needsProjection && w > 0 && h > 0) {
+      this.orientationGroup.updateMatrixWorld(true);
+
+      // Project 3D label anchors to screen coordinates (DOM ref updated directly by React wrapper)
+      if (this.onProjectedLabels && this.labelAnchors.length > 0) {
+        const projected: ProjectedLabel[] = [];
+        for (const anchor of this.labelAnchors) {
+          const dynamicObj = this.labelObjectMap.get(anchor.id);
+          if (dynamicObj) {
+            dynamicObj.getWorldPosition(this.projVec);
+          } else {
+            this.projVec.set(...anchor.position);
+            this.projVec.applyMatrix4(this.orientationGroup.matrixWorld);
+          }
+          this.projVec.project(this.camera);
+          const visible = this.projVec.z >= -1 && this.projVec.z <= 1;
+          projected.push({
+            id: anchor.id,
+            x: (this.projVec.x * 0.5 + 0.5) * w,
+            y: (-this.projVec.y * 0.5 + 0.5) * h,
+            visible,
+          });
+        }
+        this.onProjectedLabels(projected);
       }
-      this.onProjectedLabels(projected);
+
+      // Project 3D fragment-locked force vector anchors for crisp 2D SVG rendering
+      if (this.onProjectedForces && this.builtForceArrows.length > 0) {
+        const forcesVisible = this.showForces && !this.showFixation;
+        const projectedForces: ProjectedForceArrow[] = [];
+        for (const arrow of this.builtForceArrows) {
+          if (!forcesVisible) {
+            projectedForces.push({
+              id: arrow.id,
+              kind: arrow.kind,
+              contactX: 0,
+              contactY: 0,
+              tailX: 0,
+              tailY: 0,
+              tipX: 0,
+              tipY: 0,
+              visible: false,
+            });
+            continue;
+          }
+
+          arrow.contactAnchor.getWorldPosition(this.projVec);
+          this.projVec.project(this.camera);
+          const cZ = this.projVec.z;
+          const contactX = (this.projVec.x * 0.5 + 0.5) * w;
+          const contactY = (-this.projVec.y * 0.5 + 0.5) * h;
+
+          arrow.tailAnchor.getWorldPosition(this.projVec);
+          this.projVec.project(this.camera);
+          const tZ = this.projVec.z;
+          const tailX = (this.projVec.x * 0.5 + 0.5) * w;
+          const tailY = (-this.projVec.y * 0.5 + 0.5) * h;
+
+          arrow.tipAnchor.getWorldPosition(this.projVec);
+          this.projVec.project(this.camera);
+          const pZ = this.projVec.z;
+          const tipX = (this.projVec.x * 0.5 + 0.5) * w;
+          const tipY = (-this.projVec.y * 0.5 + 0.5) * h;
+
+          const visible =
+            cZ >= -1 && cZ <= 1 && tZ >= -1 && tZ <= 1 && pZ >= -1 && pZ <= 1;
+
+          projectedForces.push({
+            id: arrow.id,
+            kind: arrow.kind,
+            contactX,
+            contactY,
+            tailX,
+            tailY,
+            tipX,
+            tipY,
+            visible,
+          });
+        }
+        this.onProjectedForces(projectedForces);
+      }
     }
 
     this.scheduleNextFrame();
@@ -751,6 +918,7 @@ export class Fracture3DScene {
     if (this.swTimerId !== null) clearTimeout(this.swTimerId);
     this.resizeObserver.disconnect();
     this.controls.dispose();
+    this.clearForceArrows();
     if (this.boneAssembly) {
       this.boneAssembly.root.traverse((obj) => {
         if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
@@ -762,7 +930,6 @@ export class Fracture3DScene {
       });
     }
     this.clearGroup(this.neurovascularGroup);
-    this.clearGroup(this.forceArrowsGroup);
     this.envTexture?.dispose();
     this.materials.dispose();
     this.renderer.dispose();

@@ -46,13 +46,26 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'SCM pull (proximal up)', origin: [-0.7, 0.25, 0.15], direction: [0, 0.85, 0] },
-      { label: 'Weight of arm (distal down)', origin: [0.85, -0.1, 0], direction: [0, -0.9, 0] },
+      {
+        label: 'SCM pull (medial fragment up)',
+        shortLabel: 'SCM ↑',
+        origin: [0.46, 0.48, 0.46],
+        direction: [0.06, 0.72, -0.06],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
+      {
+        label: 'Weight of arm (lateral fragment down)',
+        shortLabel: 'Arm Weight ↓',
+        origin: [-0.7, 0.56, -0.06],
+        direction: [0.04, -0.74, 0.12],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'scm', text: 'SCM ↑', position: [-0.7, 0.82, 0.15], tone: 'fracture' },
-      { id: 'subclavian', text: 'Subclavian a.', position: [0.2, -0.58, -0.22], tone: 'risk' },
-      { id: 'ac', text: 'AC Joint', position: [1.9, 0.4, -0.1], tone: 'anatomy' },
+      { id: 'subclavian', text: 'Subclavian a.', position: [0.2, 0.28, 0.16], tone: 'risk' },
+      { id: 'ac', text: 'AC Joint', position: [-0.95, 0.68, -0.24], tone: 'anatomy' },
     ],
     subtypes: {
       'allman-1-nondisplaced': sub(0.45, [0.03, -0.05, 0], [0, 0, 0.04], 'none', {
@@ -70,6 +83,24 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fracturePlaneX: -0.64,
         fractureAngleZ: -1.42,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Trapezius/SCM pull (medial shaft up)',
+            shortLabel: 'SCM / Trap ↑',
+            origin: [0.12, 0.48, 0.26],
+            direction: [0.04, 0.72, -0.05],
+            kind: 'pull',
+            attachTo: 'proximal',
+          },
+          {
+            label: 'Weight of arm (lateral end down)',
+            shortLabel: 'Arm Weight ↓',
+            origin: [-0.82, 0.64, -0.26],
+            direction: [0.04, -0.72, 0],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'allman-2-neer-1-3': sub(0.48, [0.03, -0.08, 0], [0, 0, 0.05], 'none', {
         fracturePlaneX: -0.7,
@@ -101,12 +132,26 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Pec major (medial)', origin: [0.08, -0.15, 0.2], direction: [-0.8, 0.1, 0] },
-      { label: 'Supraspinatus (abducts GT)', origin: [0.35, 1.0, 0], direction: [0.6, 0.65, 0] },
+      {
+        label: 'Pectoralis major (pulls shaft medially)',
+        shortLabel: 'Pec Major',
+        origin: [-0.52, -0.18, 0.36],
+        direction: [0.72, 0.12, 0.16],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
+      {
+        label: 'Supraspinatus (abducts greater tuberosity)',
+        shortLabel: 'Supraspinatus',
+        origin: [-0.68, 0.96, 0.32],
+        direction: [-0.46, 0.56, -0.1],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
     ],
     labels: [
-      { id: 'axillary', text: 'Axillary n.', position: [0.62, 0.4, -0.18], tone: 'risk' },
-      { id: 'gt', text: 'Greater Tuberosity', position: [0.58, 1.06, 0.08], tone: 'anatomy' },
+      { id: 'axillary', text: 'Axillary n.', position: [-0.68, 0.4, 0.12], tone: 'risk' },
+      { id: 'gt', text: 'Greater Tuberosity', position: [-0.74, 0.98, 0.42], tone: 'anatomy' },
     ],
     subtypes: {
       'neer-1-part': sub(0.32, [0.04, -0.04, 0], [0, 0, 0.04], 'none'),
@@ -134,8 +179,22 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Deltoid (abducts prox)', origin: [0.32, 0.55, 0], direction: [0.85, 0.2, 0] },
-      { label: 'Biceps/triceps shortening', origin: [0, -0.55, 0.25], direction: [0, 0.85, 0] },
+      {
+        label: 'Deltoid (abducts proximal shaft)',
+        shortLabel: 'Deltoid',
+        origin: [-0.14, 0.55, 0.0],
+        direction: [-0.68, 0.28, 0],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
+      {
+        label: 'Biceps/triceps shortening',
+        shortLabel: 'Biceps/Triceps',
+        origin: [-0.16, -0.64, 0.02],
+        direction: [0.06, 0.72, 0.04],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'radial', text: 'Radial n.', position: [0.58, -0.38, -0.2], tone: 'risk' },
@@ -166,7 +225,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Triceps pull', origin: [0, -0.45, -0.24], direction: [0, 0.72, -0.55] },
+      {
+        label: 'Triceps pull (proximal/posterior)',
+        shortLabel: 'Triceps',
+        origin: [0.06, -0.26, -0.17],
+        direction: [0, 0.66, -0.44],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'ulnar', text: 'Ulnar n.', position: [-0.95, -0.32, -0.24], tone: 'risk' },
@@ -190,7 +256,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Axial load (capitellum)', origin: [0, 1.35, 0], direction: [0, -0.85, 0] },
+      {
+        label: 'Axial load (capitellum impact)',
+        shortLabel: 'Axial Load ↓',
+        origin: [-0.22, 0.02, 0.05],
+        direction: [0.04, -0.74, 0.04],
+        kind: 'impact',
+        attachTo: 'world',
+      },
     ],
     labels: [
       { id: 'pin', text: 'PIN', position: [0.64, -0.18, -0.2], tone: 'risk' },
@@ -218,11 +291,17 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Triceps pull (proximal)', origin: [0, 0.72, -0.18], direction: [0, 0.9, -0.2] },
+      {
+        label: 'Triceps avulsion pull (proximal)',
+        shortLabel: 'Triceps ↑',
+        origin: [0.08, 0.12, -0.26],
+        direction: [0.04, 0.76, -0.24],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
     ],
     labels: [
-      { id: 'triceps', text: 'Triceps ↑', position: [0.22, 1.08, -0.16], tone: 'fracture' },
-      { id: 'ulnar', text: 'Ulnar n.', position: [-0.66, 0.05, -0.2], tone: 'risk' },
+      { id: 'ulnar', text: 'Ulnar n.', position: [0.32, -0.18, -0.2], tone: 'risk' },
     ],
     subtypes: {
       'olec-mayo-1': sub(0.18, [0, -0.03, 0], [0.03, 0, 0], 'none'),
@@ -249,11 +328,18 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Pronator teres (bowing)', origin: [0.36, -0.2, 0], direction: [-0.75, 0.15, 0] },
+      {
+        label: 'Pronator teres (ulnar bowing)',
+        shortLabel: 'Pronator Teres',
+        origin: [-0.14, -0.12, 0.06],
+        direction: [0.64, 0.18, 0.08],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'radius', text: 'Radius', position: [0.72, 0.55, 0.04], tone: 'anatomy' },
-      { id: 'ulna', text: 'Ulna', position: [-0.72, 0.55, -0.04], tone: 'anatomy' },
+      { id: 'radius', text: 'Radius', position: [-0.46, 0.55, 0.04], tone: 'anatomy' },
+      { id: 'ulna', text: 'Ulna', position: [0.56, 0.55, -0.04], tone: 'anatomy' },
     ],
     subtypes: {
       'fa-both-bone': sub(0.0, [-0.14, 0.08, 0.06], [0, 0, -0.2], 'plate-screws', {
@@ -282,6 +368,16 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'fa-galeazzi': sub(-0.58, [-0.18, 0.12, 0.08], [0.06, 0, -0.24], 'plate-screws', {
         fractureAngleZ: -0.32,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Pronator quadratus (ulnar pull)',
+            shortLabel: 'Pronator Quad.',
+            origin: [-0.26, -0.82, 0.22],
+            direction: [0.62, 0.14, 0.08],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'fa-nightstick': sub(-0.1, [-0.04, 0.02, 0], [0, 0, -0.05], 'none', {
         fractureStyle: 'transverse',
@@ -313,12 +409,26 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Brachioradialis (radial/prox)', origin: [0.45, -0.3, 0], direction: [0.65, 0.65, 0] },
-      { label: 'Dorsal tilt moment', origin: [0.1, -0.4, 0], direction: [0, 0.2, -0.85] },
+      {
+        label: 'Brachioradialis (radial/proximal pull)',
+        shortLabel: 'Brachioradialis',
+        origin: [-0.54, -1.14, 0.28],
+        direction: [-0.42, 0.62, 0.02],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
+      {
+        label: 'Dorsal tilt moment (FOOSH)',
+        shortLabel: 'Dorsal Tilt',
+        origin: [-0.24, -1.14, 0.1],
+        direction: [0, 0.16, -0.72],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'median', text: 'Median n.', position: [0.28, -0.58, 0.56], tone: 'risk' },
-      { id: 'radial-a', text: 'Radial a.', position: [0.82, -0.25, 0.22], tone: 'risk' },
+      { id: 'median', text: 'Median n.', position: [-0.08, -0.92, 0.56], tone: 'risk' },
+      { id: 'radial-a', text: 'Radial a.', position: [-0.58, -0.55, 0.26], tone: 'risk' },
     ],
     subtypes: {
       'dr-colles': sub(-0.94, [-0.08, 0.11, -0.22], [-0.46, 0, -0.14], 'plate-screws', {
@@ -329,22 +439,70 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'dr-smith': sub(-0.94, [-0.05, 0.09, 0.24], [0.44, 0, 0.08], 'plate-screws', {
         fractureAngleZ: -0.16,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Brachioradialis (radial/proximal pull)',
+            shortLabel: 'Brachioradialis',
+            origin: [-0.54, -1.14, 0.28],
+            direction: [-0.4, 0.6, 0.04],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+          {
+            label: 'Volar displacement / flexion moment',
+            shortLabel: 'Volar Tilt',
+            origin: [-0.24, -1.14, 0.48],
+            direction: [0, 0.18, 0.72],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'dr-barton': sub(-1.04, [-0.04, 0.12, 0.22], [0.3, 0, 0.06], 'plate-screws', {
         fractureAngleZ: -0.38,
         fractureStyle: 'oblique',
         intraArticularSplit: true,
+        deformingForces: [
+          {
+            label: 'Volar shear (radiocarpal subluxation)',
+            shortLabel: 'Volar Shear',
+            origin: [-0.22, -1.2, 0.48],
+            direction: [0, 0.24, 0.72],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'dr-chauffeur': sub(-1.06, [-0.15, 0.07, 0.04], [0, 0, -0.2], 'cannulated-screws', {
         fractureAngleZ: 0.56,
         fractureStyle: 'oblique',
         intraArticularSplit: true,
+        deformingForces: [
+          {
+            label: 'Brachioradialis / radiocarpal avulsion',
+            shortLabel: 'Styloid Pull',
+            origin: [-0.56, -1.18, 0.3],
+            direction: [-0.58, 0.38, 0.06],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'dr-die-punch': sub(-1.04, [0.03, 0.14, -0.06], [-0.14, 0, 0.05], 'plate-screws', {
         fractureAngleZ: 0.08,
         fractureStyle: 'impacted',
         intraArticularSplit: true,
         comminution: 2,
+        deformingForces: [
+          {
+            label: 'Lunate axial impaction',
+            shortLabel: 'Lunate Impact',
+            origin: [-0.08, -1.32, 0.32],
+            direction: [0.02, 0.72, -0.06],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
       }),
     },
   },
@@ -360,7 +518,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Humpback flexion', origin: [0.35, -0.3, 0], direction: [-0.2, 0.5, 0.7] },
+      {
+        label: 'Humpback flexion (distal pole)',
+        shortLabel: 'Humpback Flexion',
+        origin: [-0.34, -0.52, 0.2],
+        direction: [0.16, 0.34, 0.62],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'blood', text: 'Retrograde Supply', position: [0.52, -0.15, -0.45], tone: 'risk' },
@@ -397,7 +562,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Axial compression', origin: [0, 1.45, 0.15], direction: [0, -0.85, 0] },
+      {
+        label: 'Axial compression',
+        shortLabel: 'Axial Load ↓',
+        origin: [0.08, 1.44, 0.22],
+        direction: [0, -0.76, 0.08],
+        kind: 'impact',
+        attachTo: 'world',
+      },
     ],
     labels: [
       { id: 'cord', text: 'Spinal Canal', position: [0.35, 0.15, -0.58], tone: 'risk' },
@@ -406,8 +578,31 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
     subtypes: {
       compression: sub(0.04, [0, 0.14, 0.04], [0.18, 0, 0], 'none'),
       burst: sub(0.04, [0, 0.2, -0.18], [0.12, 0, 0], 'plate-screws', { comminution: 4 }),
-      chance: sub(0.04, [0, -0.22, -0.12], [0.32, 0, 0], 'plate-screws'),
-      'fracture-dislocation': sub(0.04, [0.16, -0.16, -0.34], [0.38, 0.18, 0.1], 'plate-screws', { comminution: 2 }),
+      chance: sub(0.04, [0, -0.22, -0.12], [0.32, 0, 0], 'plate-screws', {
+        deformingForces: [
+          {
+            label: 'Flexion-distraction (posterior tension)',
+            shortLabel: 'Post. Distraction',
+            origin: [0, -0.25, -0.74],
+            direction: [0, 0.68, -0.32],
+            kind: 'pull',
+            attachTo: 'proximal',
+          },
+        ],
+      }),
+      'fracture-dislocation': sub(0.04, [0.16, -0.16, -0.34], [0.38, 0.18, 0.1], 'plate-screws', {
+        comminution: 2,
+        deformingForces: [
+          {
+            label: 'Translational shear force',
+            shortLabel: 'Shear Force',
+            origin: [0, 0.1, 0.85],
+            direction: [0.22, -0.24, -0.68],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
       'cervical-facet': sub(0.04, [0.12, 0.04, 0.28], [0.28, 0.24, 0], 'plate-screws'),
     },
   },
@@ -429,19 +624,60 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'AP external rotation / vertical shear', origin: [1.1, 0, 0.15], direction: [0.7, 0.45, 0] },
+      {
+        label: 'AP compression (open-book external rot)',
+        shortLabel: 'AP Open-Book',
+        origin: [-0.8, -0.4, 0.52],
+        direction: [-0.64, 0.08, -0.36],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'iliac', text: 'Iliac Vessels', position: [0.48, 0.35, -0.24], tone: 'risk' },
+      { id: 'iliac', text: 'Iliac Vessels', position: [-0.45, 0.35, -0.24], tone: 'risk' },
       { id: 'si', text: 'SI Joint', position: [-0.46, 0.48, -0.42], tone: 'anatomy' },
     ],
     subtypes: {
-      'lc-1': sub(-0.5, [-0.14, 0.04, -0.06], [0, -0.08, 0], 'none'),
-      'lc-2': sub(-0.5, [-0.26, 0.08, -0.12], [0, -0.22, 0.08], 'plate-screws'),
+      'lc-1': sub(-0.5, [-0.14, 0.04, -0.06], [0, -0.08, 0], 'none', {
+        deformingForces: [
+          {
+            label: 'Lateral compression (internal rotation)',
+            shortLabel: 'Lat. Compression',
+            origin: [-1.28, 0.37, 0.21],
+            direction: [0.76, -0.06, 0.14],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
+      'lc-2': sub(-0.5, [-0.26, 0.08, -0.12], [0, -0.22, 0.08], 'plate-screws', {
+        deformingForces: [
+          {
+            label: 'Lateral compression (iliac wing)',
+            shortLabel: 'Lat. Compression',
+            origin: [-1.28, 0.37, 0.21],
+            direction: [0.78, -0.06, 0.14],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
       'lc-3': sub(-0.5, [0.32, 0.12, 0.16], [0, 0.26, -0.1], 'ex-fix', { comminution: 2 }),
       'apc-1-2': sub(-0.5, [0.34, 0, 0.12], [0, 0.24, 0], 'plate-screws'),
       'apc-3': sub(-0.5, [0.56, 0.08, 0.22], [0, 0.42, -0.08], 'ex-fix'),
-      'vs-cm': sub(-0.5, [0.22, 0.46, -0.18], [0.1, 0.14, 0.22], 'ex-fix', { comminution: 2 }),
+      'vs-cm': sub(-0.5, [0.22, 0.46, -0.18], [0.1, 0.14, 0.22], 'ex-fix', {
+        comminution: 2,
+        deformingForces: [
+          {
+            label: 'Vertical shear (cephalad migration)',
+            shortLabel: 'Vertical Shear ↑',
+            origin: [-0.82, -0.66, 0.04],
+            direction: [-0.14, 0.82, -0.12],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
+      }),
     },
   },
 
@@ -456,15 +692,33 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Posterior hip dislocation force', origin: [1.1, -0.2, 0.2], direction: [0.35, 0.3, -0.8] },
+      {
+        label: 'Posterior hip dashboard shear',
+        shortLabel: 'Post. Shear',
+        origin: [-0.48, 0.06, -0.22],
+        direction: [-0.28, 0.32, -0.68],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'sciatic', text: 'Sciatic n.', position: [1.18, -0.15, -0.48], tone: 'risk' },
-      { id: 'dome', text: 'Acetabular Dome', position: [0.95, 0.24, 0.18], tone: 'anatomy' },
+      { id: 'sciatic', text: 'Sciatic n.', position: [-0.55, -0.15, -0.58], tone: 'risk' },
+      { id: 'dome', text: 'Acetabular Dome', position: [-0.22, 0.48, 0.18], tone: 'anatomy' },
     ],
     subtypes: {
       'posterior-wall': sub(-0.14, [0.18, 0.08, -0.24], [0.1, 0.16, 0], 'plate-screws'),
-      'anterior-column': sub(-0.14, [-0.14, 0.1, 0.22], [-0.12, -0.14, 0], 'plate-screws'),
+      'anterior-column': sub(-0.14, [-0.14, 0.1, 0.22], [-0.12, -0.14, 0], 'plate-screws', {
+        deformingForces: [
+          {
+            label: 'Anterior column shear',
+            shortLabel: 'Ant. Shear',
+            origin: [0.18, 0.08, 0.56],
+            direction: [0.22, 0.28, 0.66],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
+      }),
       transverse: sub(-0.14, [0.12, 0.18, 0], [0, 0, -0.16], 'plate-screws'),
       'associated-both-column': sub(-0.14, [0.28, 0.24, -0.12], [0.12, 0.2, -0.2], 'plate-screws', { comminution: 3 }),
       'transverse-pw-t-type': sub(-0.14, [0.24, 0.22, -0.22], [0.18, 0.16, -0.14], 'plate-screws', { comminution: 2 }),
@@ -482,11 +736,18 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Abductors/shortening (shaft up)', origin: [0.32, 0.45, 0], direction: [0, 0.85, 0] },
+      {
+        label: 'Abductors/shortening (pulls shaft up)',
+        shortLabel: 'Abductors ↑',
+        origin: [-0.58, 0.42, -0.06],
+        direction: [-0.14, 0.78, -0.04],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'mfca', text: 'MFCA (AVN risk)', position: [-0.55, 0.92, -0.34], tone: 'risk' },
-      { id: 'gt', text: 'Greater Trochanter', position: [0.68, 0.56, 0], tone: 'anatomy' },
+      { id: 'mfca', text: 'MFCA (AVN risk)', position: [0.05, 0.92, -0.26], tone: 'risk' },
+      { id: 'gt', text: 'Greater Trochanter', position: [-0.68, 0.44, -0.08], tone: 'anatomy' },
     ],
     subtypes: {
       'garden-1': sub(0.62, [-0.02, 0.04, 0], [0, 0, -0.08], 'cannulated-screws', {
@@ -514,6 +775,24 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fracturePlaneX: -0.16,
         fractureAngleZ: -1.18,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'High vertical shear (Pauwels III)',
+            shortLabel: 'Vertical Shear ↓',
+            origin: [-0.08, 0.96, 0.04],
+            direction: [0.04, -0.72, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+          {
+            label: 'Abductors/shortening (pulls shaft up)',
+            shortLabel: 'Abductors ↑',
+            origin: [-0.58, 0.42, -0.06],
+            direction: [-0.14, 0.74, -0.04],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
     },
   },
@@ -529,12 +808,26 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Iliopsoas (flexes lesser troch)', origin: [-0.08, -0.22, -0.12], direction: [0, 0.72, 0.55] },
-      { label: 'Abductors (pull GT)', origin: [0.42, 0.48, 0], direction: [0.4, 0.78, 0] },
+      {
+        label: 'Iliopsoas (flexes lesser trochanter)',
+        shortLabel: 'Iliopsoas',
+        origin: [-0.16, -0.18, 0.14],
+        direction: [0.16, 0.56, 0.46],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
+      {
+        label: 'Abductors (pull greater trochanter)',
+        shortLabel: 'Abductors',
+        origin: [-0.58, 0.42, -0.08],
+        direction: [-0.36, 0.68, -0.06],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
     ],
     labels: [
-      { id: 'calcar', text: 'Calcar Region', position: [-0.18, -0.18, 0.22], tone: 'anatomy' },
-      { id: 'lt', text: 'Lesser Troch (Iliopsoas)', position: [-0.38, -0.34, -0.18], tone: 'fracture' },
+      { id: 'calcar', text: 'Calcar Region', position: [-0.14, 0.12, 0.22], tone: 'anatomy' },
+      { id: 'lt', text: 'Lesser Trochanter', position: [-0.14, -0.26, -0.08], tone: 'anatomy' },
     ],
     subtypes: {
       'stable-31a1': sub(0.24, [-0.05, 0.08, 0], [0, 0.08, 0.08], 'plate-screws', {
@@ -552,6 +845,24 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fracturePlaneX: -0.34,
         fractureAngleZ: -0.62,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Abductors (pull proximal fragment)',
+            shortLabel: 'Abductors',
+            origin: [-0.58, 0.42, -0.08],
+            direction: [-0.36, 0.68, -0.06],
+            kind: 'pull',
+            attachTo: 'proximal',
+          },
+          {
+            label: 'Adductors (medialize femoral shaft)',
+            shortLabel: 'Adductors (Medial)',
+            origin: [-0.18, -0.62, 0.12],
+            direction: [0.72, 0.22, 0.06],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'subtroch-extension': sub(-0.22, [-0.16, 0.28, 0.12], [0.18, 0.12, 0.22], 'im-nail', {
         fracturePlaneX: -0.36,
@@ -579,8 +890,22 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Adductors (medial pull)', origin: [0, -0.55, 0], direction: [-0.85, 0.15, 0] },
-      { label: 'Gastrocnemius (apex post)', origin: [0, -1.1, -0.2], direction: [0, 0.2, -0.82] },
+      {
+        label: 'Adductors (medial pull)',
+        shortLabel: 'Adductors',
+        origin: [0.14, -0.58, 0.08],
+        direction: [0.72, 0.2, 0],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
+      {
+        label: 'Gastrocnemius (apex posterior)',
+        shortLabel: 'Gastrocnemius',
+        origin: [0.14, -1.16, -0.06],
+        direction: [0, -0.24, -0.7],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'sfa', text: 'Femoral a.', position: [-0.66, 0.15, 0.22], tone: 'risk' },
@@ -615,7 +940,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Valgus / axial impaction', origin: [-0.28, 0.55, 0], direction: [0.18, -0.85, 0] },
+      {
+        label: 'Valgus / axial impaction (lateral plateau)',
+        shortLabel: 'Valgus Impact',
+        origin: [-0.22, 0.42, 0.0],
+        direction: [0.22, -0.74, 0],
+        kind: 'impact',
+        attachTo: 'world',
+      },
     ],
     labels: [
       { id: 'cpn', text: 'Peroneal n.', position: [-0.78, -0.05, -0.18], tone: 'risk' },
@@ -642,16 +974,46 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         intraArticularSplit: true,
         fractureAngleZ: -0.78,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Varus / axial impaction (medial plateau)',
+            shortLabel: 'Varus Impact',
+            origin: [0.24, 0.42, 0.0],
+            direction: [-0.22, -0.74, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
       }),
       'schatzker-5': sub(0.18, [0.12, -0.14, 0.05], [0.06, 0, -0.14], 'plate-screws', {
         intraArticularSplit: true,
         comminution: 3,
         fractureStyle: 'butterfly',
+        deformingForces: [
+          {
+            label: 'Bicondylar axial impaction',
+            shortLabel: 'Axial Impact ↓',
+            origin: [0.02, 0.44, 0.0],
+            direction: [0, -0.78, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
       }),
       'schatzker-6': sub(-0.04, [0.16, -0.2, 0.08], [0.12, 0, -0.2], 'ex-fix', {
         intraArticularSplit: true,
         comminution: 4,
         fractureStyle: 'butterfly',
+        deformingForces: [
+          {
+            label: 'High-energy axial impaction',
+            shortLabel: 'Axial Impact ↓',
+            origin: [0.02, 0.44, 0.0],
+            direction: [0, -0.8, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
       }),
     },
   },
@@ -673,7 +1035,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Gastrocnemius-soleus', origin: [0, -0.85, -0.25], direction: [0, 0.72, -0.35] },
+      {
+        label: 'Gastrocnemius-soleus pull',
+        shortLabel: 'Gastroc-Soleus',
+        origin: [0.02, -0.92, -0.18],
+        direction: [0, 0.68, -0.34],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'comp', text: 'Compartment Risk', position: [0.68, 0.1, 0.24], tone: 'risk' },
@@ -763,16 +1132,33 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'External rotation / talar shift', origin: [0.56, -0.22, 0], direction: [0.82, 0.1, -0.25] },
+      {
+        label: 'External rotation / lateral shift',
+        shortLabel: 'Ext. Rotation',
+        origin: [-0.3, -0.72, -0.04],
+        direction: [-0.66, 0.12, -0.32],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'synd', text: 'Syndesmosis', position: [0.28, 0.22, 0.2], tone: 'fracture' },
-      { id: 'talus', text: 'Talus Dome', position: [0, -0.32, 0.38], tone: 'anatomy' },
+      { id: 'synd', text: 'Syndesmosis', position: [-0.14, -0.35, 0.22], tone: 'fracture' },
+      { id: 'talus', text: 'Talus Dome', position: [0.08, -0.88, 0.36], tone: 'anatomy' },
     ],
     subtypes: {
       'weber-a': sub(-0.82, [-0.06, -0.04, 0], [0, 0, 0.12], 'none', {
         fractureAngleZ: 0.06,
         fractureStyle: 'transverse',
+        deformingForces: [
+          {
+            label: 'Inversion / adduction avulsion',
+            shortLabel: 'Inversion Pull',
+            origin: [-0.28, -0.94, -0.04],
+            direction: [0.22, -0.68, 0],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
       'weber-b-stable': sub(-0.56, [-0.04, -0.02, -0.02], [0, 0.06, 0.05], 'none', {
         fractureAngleZ: -0.58,
@@ -817,10 +1203,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
   'adult-calcaneus': {
     archetype: 'calcaneus',
     cameraViews: {
-      orbit: { pos: [-4.6, 0.35, 0.45], target: [0, 0, 0] },
-      ap: { pos: [0, 0.4, 4.8] },
-      lateral: { pos: [-4.8, 0.2, 0.05] },
-      oblique: { pos: [-3.4, 1.4, 3.2] },
+      orbit: { pos: [-3.8, -0.45, 0.38], target: [0, -0.82, -0.15] },
+      ap: { pos: [0, -0.55, 4.1] },
+      lateral: { pos: [-4.0, -0.74, -0.12] },
+      oblique: { pos: [-2.9, 0.25, 2.7] },
     },
     neurovascular: [
       {
@@ -831,18 +1217,83 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Achilles tendon pull', origin: [0.95, 0.18, 0], direction: [0.35, 0.82, 0] },
+      {
+        label: 'Achilles tendon pull (posterior tuberosity)',
+        shortLabel: 'Achilles ↑',
+        origin: [0.1, -0.8, -0.7],
+        direction: [0, 0.78, -0.24],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'bohler', text: "Böhler's Angle", position: [0.15, 0.52, 0.38], tone: 'fracture' },
-      { id: 'achilles', text: 'Achilles ↑', position: [1.18, 0.55, 0], tone: 'fracture' },
+      { id: 'bohler', text: "Böhler's Angle", position: [0.14, -0.48, -0.22], tone: 'fracture' },
     ],
     subtypes: {
-      'sanders-1': sub(0.0, [0.02, -0.04, 0], [0, 0, 0.04], 'none'),
-      'sanders-2': sub(0.0, [0.1, -0.18, 0.04], [0, 0, 0.16], 'plate-screws'),
-      'sanders-3': sub(0.0, [0.16, -0.24, 0.08], [0.08, 0, 0.24], 'plate-screws', { comminution: 2 }),
-      'sanders-4': sub(0.0, [0.22, -0.32, 0.12], [0.12, 0.1, 0.32], 'plate-screws', { comminution: 4 }),
-      'tongue-type': sub(0.0, [0.28, 0.28, 0], [0, 0, 0.42], 'cannulated-screws'),
+      'sanders-1': sub(-0.84, [0.02, -0.04, 0], [0, 0, 0.04], 'none'),
+      'sanders-2': sub(-0.84, [0.1, -0.12, -0.06], [0, 0, 0.14], 'plate-screws', {
+        deformingForces: [
+          {
+            label: 'Achilles tendon pull',
+            shortLabel: 'Achilles ↑',
+            origin: [0.1, -0.8, -0.7],
+            direction: [0, 0.78, -0.24],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+          {
+            label: 'Axial talar impaction',
+            shortLabel: 'Axial Load ↓',
+            origin: [0.12, -0.5, -0.04],
+            direction: [0, -0.68, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
+      'sanders-3': sub(-0.84, [0.14, -0.16, -0.08], [0.08, 0, 0.2], 'plate-screws', {
+        comminution: 2,
+        deformingForces: [
+          {
+            label: 'Achilles tendon pull',
+            shortLabel: 'Achilles ↑',
+            origin: [0.1, -0.8, -0.7],
+            direction: [0, 0.78, -0.24],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+          {
+            label: 'Axial talar impaction',
+            shortLabel: 'Axial Load ↓',
+            origin: [0.12, -0.5, -0.04],
+            direction: [0, -0.72, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
+      'sanders-4': sub(-0.84, [0.18, -0.22, -0.1], [0.12, 0.1, 0.26], 'plate-screws', {
+        comminution: 4,
+        deformingForces: [
+          {
+            label: 'Achilles tendon pull',
+            shortLabel: 'Achilles ↑',
+            origin: [0.1, -0.8, -0.7],
+            direction: [0, 0.78, -0.24],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+          {
+            label: 'High-energy axial impaction',
+            shortLabel: 'Axial Load ↓',
+            origin: [0.12, -0.5, -0.04],
+            direction: [0, -0.78, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
+      'tongue-type': sub(-0.84, [0.08, 0.18, -0.16], [-0.28, 0, 0.08], 'cannulated-screws'),
     },
   },
 
@@ -862,18 +1313,37 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Shear across physis', origin: [0.35, -0.45, 0], direction: [0.8, 0, 0] },
+      {
+        label: 'Shear across physis',
+        shortLabel: 'Physeal Shear',
+        origin: [0.18, -0.56, 0.1],
+        direction: [0.68, 0, 0],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'physis', text: 'Growth Plate (Physis)', position: [0.68, -0.45, 0.15], tone: 'physis' },
-      { id: 'meta', text: 'Metaphysis', position: [-0.62, 0.22, 0.15], tone: 'anatomy' },
+      { id: 'physis', text: 'Growth Plate (Physis)', position: [0.42, -0.45, 0.15], tone: 'physis' },
+      { id: 'meta', text: 'Metaphysis', position: [-0.36, 0.22, 0.15], tone: 'anatomy' },
     ],
     subtypes: {
       'sh-1': sub(-0.45, [0.2, 0, 0], [0, 0, -0.06], 'none', { physisInvolvement: 'sh1' }),
       'sh-2': sub(-0.45, [0.24, 0, 0.04], [0, 0, -0.1], 'k-wires', { physisInvolvement: 'sh2' }),
       'sh-3': sub(-0.45, [0.18, -0.08, 0], [0, 0, -0.08], 'cannulated-screws', { physisInvolvement: 'sh3', intraArticularSplit: true }),
       'sh-4': sub(-0.45, [0.22, -0.12, 0.04], [0, 0, -0.14], 'cannulated-screws', { physisInvolvement: 'sh4', intraArticularSplit: true }),
-      'sh-5': sub(-0.45, [0, 0.18, 0], [0, 0, 0], 'none', { physisInvolvement: 'sh5' }),
+      'sh-5': sub(-0.45, [0, 0.18, 0], [0, 0, 0], 'none', {
+        physisInvolvement: 'sh5',
+        deformingForces: [
+          {
+            label: 'Axial physeal crush injury',
+            shortLabel: 'Axial Crush ↑',
+            origin: [0.02, -1.16, 0.0],
+            direction: [0, 0.72, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
     },
   },
 
@@ -889,7 +1359,22 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'SCM pull', origin: [-0.6, 0.2, 0.1], direction: [0, 0.7, 0] },
+      {
+        label: 'SCM pull (medial up)',
+        shortLabel: 'SCM ↑',
+        origin: [0.42, 0.44, 0.48],
+        direction: [0.06, 0.68, -0.06],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
+      {
+        label: 'Arm weight (lateral down)',
+        shortLabel: 'Arm Weight ↓',
+        origin: [-0.62, 0.56, -0.22],
+        direction: [0.06, -0.68, 0.04],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'plexus', text: 'Brachial Plexus', position: [0.15, -0.55, -0.3], tone: 'risk' },
@@ -930,7 +1415,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Pec major pull', origin: [0.08, -0.1, 0.18], direction: [-0.75, 0.12, 0] },
+      {
+        label: 'Pectoralis major (pulls shaft medially)',
+        shortLabel: 'Pec Major',
+        origin: [-0.52, -0.16, 0.36],
+        direction: [0.7, 0.14, 0.16],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'physis', text: 'Prox. Humeral Physis (80% growth)', position: [-0.62, 0.62, 0.18], tone: 'physis' },
@@ -967,11 +1459,18 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Triceps extension pull', origin: [0, -0.32, -0.2], direction: [0, 0.78, -0.58] },
+      {
+        label: 'Triceps extension pull (posterior)',
+        shortLabel: 'Triceps (Ext.)',
+        origin: [0.06, -0.32, -0.18],
+        direction: [0, 0.62, -0.52],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'brachial', text: 'Brachial a. & AIN', position: [-0.48, -0.15, 0.38], tone: 'risk' },
-      { id: 'physis', text: 'Distal Physis', position: [0.76, -0.36, 0.12], tone: 'physis' },
+      { id: 'brachial', text: 'Brachial a. & AIN', position: [0.22, -0.15, 0.28], tone: 'risk' },
+      { id: 'physis', text: 'Distal Physis', position: [-0.36, -0.32, 0.12], tone: 'physis' },
     ],
     subtypes: {
       'gartland-1': sub(-0.18, [0, 0, -0.02], [-0.04, 0, 0], 'none', {
@@ -991,6 +1490,16 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'gartland-flexion': sub(-0.18, [-0.08, 0.06, 0.3], [0.46, 0, -0.08], 'k-wires', {
         fractureAngleZ: -0.1,
         fractureStyle: 'oblique',
+        deformingForces: [
+          {
+            label: 'Anterior flexion displacement',
+            shortLabel: 'Flexion Force',
+            origin: [0.06, -0.32, 0.18],
+            direction: [0, 0.48, 0.6],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
       }),
     },
   },
@@ -1007,7 +1516,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Common extensor pull', origin: [0.58, -0.34, 0], direction: [0.55, -0.72, 0] },
+      {
+        label: 'Common extensor pull (lateral condyle)',
+        shortLabel: 'Extensor Pull',
+        origin: [-0.28, -0.3, 0.04],
+        direction: [-0.46, -0.62, 0.04],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'physis', text: 'SH-IV Physis Split', position: [0.68, -0.38, 0.2], tone: 'physis' },
@@ -1032,7 +1548,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Flexor-pronator pull', origin: [-0.62, -0.3, 0], direction: [-0.45, -0.78, 0] },
+      {
+        label: 'Flexor-pronator pull (medial epicondyle)',
+        shortLabel: 'Flexor-Pronator',
+        origin: [0.42, -0.26, 0.02],
+        direction: [0.36, -0.68, 0.12],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
       { id: 'ulnar', text: 'Ulnar n.', position: [-0.95, -0.3, -0.2], tone: 'risk' },
@@ -1057,13 +1580,32 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Apex bowing moment', origin: [0.22, 0, 0], direction: [0.85, 0, 0] },
+      {
+        label: 'Apex bowing moment',
+        shortLabel: 'Bending Force',
+        origin: [-0.24, -0.05, 0.06],
+        direction: [0.68, 0.08, 0.04],
+        kind: 'impact',
+        attachTo: 'world',
+      },
     ],
     labels: [
-      { id: 'physis', text: 'Distal Physes', position: [0.76, -1.12, 0.1], tone: 'physis' },
+      { id: 'physis', text: 'Distal Physes', position: [-0.52, -1.12, 0.28], tone: 'physis' },
     ],
     subtypes: {
-      'peds-fa-torus': sub(-0.72, [0, 0, 0], [0, 0, 0.02], 'none', { buckleOrGreenstick: 'torus' }),
+      'peds-fa-torus': sub(-0.72, [0, 0, 0], [0, 0, 0.02], 'none', {
+        buckleOrGreenstick: 'torus',
+        deformingForces: [
+          {
+            label: 'Axial buckle compression',
+            shortLabel: 'Axial Load',
+            origin: [-0.26, -1.16, 0.34],
+            direction: [0.06, 0.68, -0.14],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
       'peds-fa-greenstick': sub(0.0, [0.08, 0, 0.02], [0, 0, -0.2], 'none', { buckleOrGreenstick: 'greenstick' }),
       'peds-fa-plastic': sub(0.0, [0.04, 0, 0], [0, 0, -0.14], 'none', { buckleOrGreenstick: 'plastic' }),
       'peds-fa-complete': sub(0.0, [-0.16, 0.08, 0.06], [0, 0, -0.22], 'im-nail', {
@@ -1101,13 +1643,32 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Dorsal angulation', origin: [0.1, -0.22, 0], direction: [0, 0.2, -0.82] },
+      {
+        label: 'Dorsal angulation (FOOSH)',
+        shortLabel: 'Dorsal Tilt',
+        origin: [-0.24, -1.08, 0.12],
+        direction: [0, 0.2, -0.7],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'physis', text: 'Distal Radial Physis', position: [0.76, -0.34, 0.18], tone: 'physis' },
+      { id: 'physis', text: 'Distal Radial Physis', position: [-0.56, -1.02, 0.28], tone: 'physis' },
     ],
     subtypes: {
-      'peds-dr-torus': sub(-0.88, [0, 0, -0.02], [-0.04, 0, 0], 'none', { buckleOrGreenstick: 'torus' }),
+      'peds-dr-torus': sub(-0.88, [0, 0, -0.02], [-0.04, 0, 0], 'none', {
+        buckleOrGreenstick: 'torus',
+        deformingForces: [
+          {
+            label: 'Axial buckle load',
+            shortLabel: 'Axial Load',
+            origin: [-0.24, -1.26, 0.3],
+            direction: [0, 0.7, -0.14],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
       'peds-dr-greenstick': sub(-0.88, [0.05, 0, -0.08], [-0.22, 0, -0.06], 'none', { buckleOrGreenstick: 'greenstick' }),
       'peds-dr-complete': sub(-0.92, [-0.08, 0.1, -0.22], [-0.34, 0, -0.12], 'k-wires', { fractureStyle: 'oblique' }),
       'peds-dr-sh2': sub(-1.02, [-0.1, 0.06, -0.2], [-0.26, 0, -0.08], 'none', { physisInvolvement: 'sh2', fractureAngleZ: 0.22 }),
@@ -1126,7 +1687,14 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'Iliopsoas / abductors', origin: [0.22, 0.45, 0], direction: [0.55, 0.5, 0.35] },
+      {
+        label: 'Iliopsoas & abductors (flex/abduct prox)',
+        shortLabel: 'Iliopsoas / Abd.',
+        origin: [-0.24, 0.52, 0.14],
+        direction: [-0.46, 0.44, 0.42],
+        kind: 'pull',
+        attachTo: 'proximal',
+      },
     ],
     labels: [
       { id: 'physis', text: 'Distal Physis (70% growth)', position: [0.68, -1.05, 0.16], tone: 'physis' },
@@ -1151,15 +1719,46 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     defaultDeformingForces: [
-      { label: 'AITFL avulsion (external rot)', origin: [0.28, 0.16, 0.18], direction: [0.78, 0, -0.25] },
+      {
+        label: 'AITFL avulsion (external rotation)',
+        shortLabel: 'AITFL Avulsion',
+        origin: [-0.16, -0.58, 0.32],
+        direction: [-0.66, -0.06, -0.22],
+        kind: 'pull',
+        attachTo: 'distal',
+      },
     ],
     labels: [
-      { id: 'physis', text: 'Closing Distal Physis', position: [-0.72, 0.28, 0.18], tone: 'physis' },
-      { id: 'aitfl', text: 'Chaput Fragment', position: [0.45, 0.12, 0.3], tone: 'fracture' },
+      { id: 'physis', text: 'Closing Distal Physis', position: [0.34, -0.58, 0.18], tone: 'physis' },
+      { id: 'aitfl', text: 'Chaput Fragment', position: [-0.24, -0.68, 0.34], tone: 'fracture' },
     ],
     subtypes: {
-      'peds-ta-toddler': sub(0.45, [0.03, 0, 0.02], [0, 0, -0.04], 'none', { fractureAngleZ: 0.65 }),
-      'peds-ta-cozen': sub(0.92, [0.08, 0, 0.04], [0, 0, 0.16], 'none', { buckleOrGreenstick: 'greenstick' }),
+      'peds-ta-toddler': sub(0.45, [0.03, 0, 0.02], [0, 0, -0.04], 'none', {
+        fractureAngleZ: 0.65,
+        deformingForces: [
+          {
+            label: 'Torsional rotational shear',
+            shortLabel: 'Torsion',
+            origin: [-0.1, 0.44, 0.34],
+            direction: [-0.62, 0.14, -0.24],
+            kind: 'pull',
+            attachTo: 'distal',
+          },
+        ],
+      }),
+      'peds-ta-cozen': sub(0.92, [0.08, 0, 0.04], [0, 0, 0.16], 'none', {
+        buckleOrGreenstick: 'greenstick',
+        deformingForces: [
+          {
+            label: 'Valgus bending load',
+            shortLabel: 'Valgus Force',
+            origin: [-0.18, 0.9, 0.18],
+            direction: [0.68, -0.12, 0],
+            kind: 'impact',
+            attachTo: 'world',
+          },
+        ],
+      }),
       'peds-ta-tillaux': sub(0.24, [0.18, 0, 0.12], [0, -0.18, 0], 'cannulated-screws', { physisInvolvement: 'sh3', intraArticularSplit: true }),
       'peds-ta-triplane': sub(0.24, [0.24, 0.08, -0.1], [0.12, -0.22, -0.12], 'cannulated-screws', { physisInvolvement: 'sh4', intraArticularSplit: true, comminution: 1 }),
     },

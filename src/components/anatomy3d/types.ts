@@ -37,10 +37,22 @@ export type FixationType =
 
 export type Vec3 = [number, number, number];
 
+export type ForceVectorKind = 'pull' | 'impact';
+
+export type ForceAttachTarget = 'proximal' | 'distal' | 'world';
+
 export interface DeformingForce {
   label: string;
+  /** Compact callout text rendered beside the 3D arrow (falls back to trimmed label) */
+  shortLabel?: string;
+  /** Anatomical cortex insertion ('pull') or impact contact point ('impact') in bone-local coords */
   origin: Vec3;
+  /** Force direction & relative length in bone-local coords */
   direction: Vec3;
+  /** 'pull' starts at cortex and points outward; 'impact' ends at cortex and approaches from outside */
+  kind?: ForceVectorKind;
+  /** Fragment group this vector tracks during displacement/gap animation */
+  attachTo?: ForceAttachTarget;
   color?: string;
 }
 
@@ -56,7 +68,7 @@ export interface AnatomyLabelAnchor {
   id: string;
   text: string;
   position: Vec3;
-  tone: 'anatomy' | 'fracture' | 'risk' | 'physis' | 'artery' | 'nerve';
+  tone: 'anatomy' | 'fracture' | 'risk' | 'physis' | 'artery' | 'nerve' | 'force';
 }
 
 export type FractureStyle =
