@@ -31,6 +31,40 @@ export const REAL_ANATOMY_ARCHETYPES: ReadonlySet<BoneArchetype> = new Set(
   PILOT_REAL_ARCHETYPES,
 );
 
+const VESSEL_LABEL_MAP: Record<string, string> = {
+  artery_radial: 'Radial a.',
+  artery_ulnar: 'Ulnar a.',
+  artery_brachial: 'Brachial a.',
+  artery_deep_brachial: 'Profunda brachii a.',
+  artery_subclavian: 'Subclavian a.',
+  artery_axillary: 'Axillary a.',
+  artery_anterior_circumflex_humeral: 'Ant. circumflex humeral a.',
+  artery_posterior_circumflex_humeral: 'Post. circumflex humeral a.',
+  artery_dorsal_carpal_branch: 'Dorsal carpal br. (Radial a.)',
+  artery_femoral: 'Femoral a.',
+  artery_lateral_circumflex_femoral: 'Lat. circumflex femoral a.',
+  artery_popliteal: 'Popliteal a.',
+  artery_anterior_tibial: 'Ant. tibial a.',
+  artery_posterior_tibial: 'Post. tibial a.',
+  artery_dorsalis_pedis: 'Dorsalis pedis a.',
+  artery_calcaneal_branches: 'Calcaneal br. (Post. tibial a.)',
+  artery_abdominal_aorta: 'Abdominal aorta',
+  artery_common_iliac: 'Common iliac a.',
+  artery_internal_iliac: 'Internal iliac a.',
+  artery_external_iliac: 'External iliac a.',
+};
+
+export function formatVesselLabel(meshName: string): string {
+  const key = meshName.toLowerCase();
+  if (VESSEL_LABEL_MAP[key]) return VESSEL_LABEL_MAP[key];
+  const cleaned = key
+    .replace(/^artery_/, '')
+    .replace(/^nerve_/, '')
+    .replace(/_/g, ' ');
+  const titled = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return key.startsWith('nerve_') ? `${titled} n.` : `${titled} a.`;
+}
+
 export interface LoadedArchetype {
   archetype: BoneArchetype;
   primaryGeometry: THREE.BufferGeometry;

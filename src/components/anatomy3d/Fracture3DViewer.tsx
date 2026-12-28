@@ -12,6 +12,7 @@ import { getFracture3DConfig } from './fractureConfigs';
 import { Fracture3DScene, type ProjectedLabel } from './Fracture3DScene';
 import {
   FIXATION_LABELS,
+  type AnatomyLabelAnchor,
   type CameraPreset,
   type RenderMode,
 } from './types';
@@ -42,14 +43,59 @@ const RENDER_MODES: { id: RenderMode; label: string }[] = [
 
 const TONE_CLASS: Record<string, string> = {
   anatomy:
-    'border-slate-400/50 bg-white/88 text-slate-800 dark:border-slate-500/50 dark:bg-slate-900/85 dark:text-slate-100',
+    'border-slate-400/55 bg-white/90 text-slate-800 dark:border-slate-500/55 dark:bg-slate-900/88 dark:text-slate-100',
   fracture:
-    'border-rose-500/55 bg-rose-50/92 text-rose-800 dark:border-rose-400/55 dark:bg-rose-950/88 dark:text-rose-200',
+    'border-rose-500/60 bg-rose-50/94 text-rose-800 dark:border-rose-400/60 dark:bg-rose-950/90 dark:text-rose-200',
   risk:
-    'border-amber-500/60 bg-amber-50/92 text-amber-900 dark:border-amber-400/60 dark:bg-amber-950/88 dark:text-amber-200',
+    'border-amber-500/60 bg-amber-50/94 text-amber-900 dark:border-amber-400/60 dark:bg-amber-950/90 dark:text-amber-200',
   physis:
-    'border-teal-500/60 bg-teal-50/92 text-teal-900 dark:border-teal-400/60 dark:bg-teal-950/88 dark:text-teal-200',
+    'border-teal-500/60 bg-teal-50/94 text-teal-900 dark:border-teal-400/60 dark:bg-teal-950/90 dark:text-teal-200',
+  artery:
+    'border-red-500/60 bg-red-50/94 text-red-800 dark:border-red-400/60 dark:bg-red-950/92 dark:text-red-200',
+  nerve:
+    'border-amber-500/65 bg-amber-50/94 text-amber-900 dark:border-amber-400/65 dark:bg-amber-950/92 dark:text-amber-200',
 };
+
+const TONE_STROKE: Record<string, string> = {
+  anatomy: '#64748b',
+  fracture: '#e11d48',
+  risk: '#d97706',
+  physis: '#0d9488',
+  artery: '#dc2626',
+  nerve: '#d97706',
+};
+
+function relaxColumnY(
+  items: Array<{ id: string; y: number }>,
+  minY: number,
+  maxY: number,
+  minGap: number,
+): Map<string, number> {
+  const sorted = [...items].sort((a, b) => a.y - b.y);
+  const ys = sorted.map((it) => Math.max(minY, Math.min(maxY, it.y)));
+
+  // Push downward to resolve overlaps
+  for (let i = 1; i < ys.length; i++) {
+    if (ys[i] - ys[i - 1] < minGap) {
+      ys[i] = ys[i - 1] + minGap;
+    }
+  }
+  // If bottom overflowed, push back upward
+  if (ys.length > 0 && ys[ys.length - 1] > maxY) {
+    ys[ys.length - 1] = maxY;
+    for (let i = ys.length - 2; i >= 0; i--) {
+      if (ys[i + 1] - ys[i] < minGap) {
+        ys[i] = Math.max(minY, ys[i + 1] - minGap);
+      }
+    }
+  }
+
+  const out = new Map<string, number>();
+  for (let i = 0; i < sorted.length; i++) {
+    out.set(sorted[i].id, ys[i]);
+  }
+  return out;
+}
 
 export function Fracture3DViewer({
   fractureId,
@@ -64,15 +110,18 @@ export function Fracture3DViewer({
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Fracture3DScene | null>(null);
   const labelElsRef = useRef<Record<string, HTMLDivElement | null>>({});
+  const lineElsRef = useRef<Record<string, SVGPolylineElement | null>>({});
+  const dotElsRef = useRef<Record<string, SVGCircleElement | null>>({});
 
   const [renderMode, setRenderMode] = useState<RenderMode>('anatomical');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('orbit');
   const [displacement, setDisplacement] = useState<number>(100);
   const [playing, setPlaying] = useState<boolean>(true);
-  const [showLabels, setShowLabels] = useState<boolean>(!compact);
+  const [showLabels, setShowLabels] = useState<boolean>(true);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
   const [anatomySource, setAnatomySource] = useState<'real' | 'procedural'>('procedural');
+  const [liveLabels, setLiveLabels] = useState<AnatomyLabelAnchor[]>([]);
 
   const { topicConfig, subtypeProfile } = useMemo(
     () => getFracture3DConfig(fractureId, subtypeId),
@@ -90,16 +139,75 @@ export function Fracture3DViewer({
         isDark,
         onWebGLContextLost: () => setWebglError(true),
         onAnatomySourceChange: (src) => setAnatomySource(src),
+        onLabelsChange: (labels) => setLiveLabels(labels),
         onProjectedLabels: (projected: ProjectedLabel[]) => {
+          const w = el.clientWidth;
+          const h = el.clientHeight;
+          if (w <= 0 || h <= 0) return;
+
+          const padX = 8;
+          const minY = 44;
+          const maxY = Math.max(minY + 20, h - 66);
+          const minGap = 21;
+
+          const leftCol: ProjectedLabel[] = [];
+          const rightCol: ProjectedLabel[] = [];
+
           for (const item of projected) {
-            const node = labelElsRef.current[item.id];
-            if (!node) continue;
-            if (!item.visible) {
-              node.style.opacity = '0';
+            const inBounds =
+              item.visible && item.x >= -10 && item.x <= w + 10 && item.y >= 10 && item.y <= h - 10;
+            if (!inBounds) {
+              const node = labelElsRef.current[item.id];
+              const line = lineElsRef.current[item.id];
+              const dot = dotElsRef.current[item.id];
+              if (node) node.style.opacity = '0';
+              if (line) line.style.opacity = '0';
+              if (dot) dot.style.opacity = '0';
               continue;
             }
+            if (item.x < w * 0.5) leftCol.push(item);
+            else rightCol.push(item);
+          }
+
+          const leftYs = relaxColumnY(leftCol, minY, maxY, minGap);
+          const rightYs = relaxColumnY(rightCol, minY, maxY, minGap);
+
+          const placeItem = (item: ProjectedLabel, isLeft: boolean, labelY: number) => {
+            const node = labelElsRef.current[item.id];
+            const line = lineElsRef.current[item.id];
+            const dot = dotElsRef.current[item.id];
+            if (!node) return;
+
+            const pillW = node.offsetWidth || 68;
+            const pillEdgeX = isLeft ? padX + pillW : w - padX - pillW;
+            const elbowX = isLeft
+              ? Math.min(item.x, pillEdgeX + 12)
+              : Math.max(item.x, pillEdgeX - 12);
+
             node.style.opacity = '1';
-            node.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            node.style.transform = isLeft
+              ? `translate3d(${padX}px, ${labelY.toFixed(1)}px, 0) translate(0, -50%)`
+              : `translate3d(${(w - padX).toFixed(1)}px, ${labelY.toFixed(1)}px, 0) translate(-100%, -50%)`;
+
+            if (line) {
+              line.style.opacity = '0.82';
+              line.setAttribute(
+                'points',
+                `${item.x.toFixed(1)},${item.y.toFixed(1)} ${elbowX.toFixed(1)},${labelY.toFixed(1)} ${pillEdgeX.toFixed(1)},${labelY.toFixed(1)}`,
+              );
+            }
+            if (dot) {
+              dot.style.opacity = '0.95';
+              dot.setAttribute('cx', item.x.toFixed(1));
+              dot.setAttribute('cy', item.y.toFixed(1));
+            }
+          };
+
+          for (const item of leftCol) {
+            placeItem(item, true, leftYs.get(item.id) ?? item.y);
+          }
+          for (const item of rightCol) {
+            placeItem(item, false, rightYs.get(item.id) ?? item.y);
           }
         },
       });
@@ -147,10 +255,6 @@ export function Fracture3DViewer({
   }, [playing]);
 
   useEffect(() => {
-    setShowLabels(!compact);
-  }, [compact]);
-
-  useEffect(() => {
     sceneRef.current?.setShowFixation(showFixation);
   }, [showFixation]);
 
@@ -194,16 +298,50 @@ export function Fracture3DViewer({
         </div>
       )}
 
-      {/* Projected 3D Callout Labels */}
+      {/* Projected 3D Callout Labels with Dashed Leader Lines */}
       {showLabels && !webglError && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          {topicConfig.labels.map((lbl) => (
+          <svg
+            className="absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            {(liveLabels.length > 0 ? liveLabels : topicConfig.labels).map((lbl) => {
+              const stroke = TONE_STROKE[lbl.tone] ?? TONE_STROKE.anatomy;
+              return (
+                <g key={`leader-${lbl.id}`}>
+                  <polyline
+                    ref={(el) => {
+                      lineElsRef.current[lbl.id] = el;
+                    }}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth="1.15"
+                    strokeDasharray="3 2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                  />
+                  <circle
+                    ref={(el) => {
+                      dotElsRef.current[lbl.id] = el;
+                    }}
+                    r="2.4"
+                    fill={stroke}
+                    stroke="#ffffff"
+                    strokeWidth="0.9"
+                    style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          {(liveLabels.length > 0 ? liveLabels : topicConfig.labels).map((lbl) => (
             <div
               key={lbl.id}
               ref={(el) => {
                 labelElsRef.current[lbl.id] = el;
               }}
-              className={`absolute top-0 left-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-xs backdrop-blur-xs transition-opacity duration-150 ${
+              className={`absolute top-0 left-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none shadow-xs backdrop-blur-xs transition-opacity duration-150 ${
                 TONE_CLASS[lbl.tone] ?? TONE_CLASS.anatomy
               }`}
               style={{ opacity: 0 }}

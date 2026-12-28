@@ -586,9 +586,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
   'adult-calcaneus': {
     archetype: 'calcaneus',
     cameraViews: {
+      orbit: { pos: [-4.6, 0.35, 0.45], target: [0, 0, 0] },
       ap: { pos: [0, 0.4, 4.8] },
-      lateral: { pos: [0.2, 0.3, 4.8] },
-      oblique: { pos: [2.8, 2.2, 3.8] },
+      lateral: { pos: [-4.8, 0.2, 0.05] },
+      oblique: { pos: [-3.4, 1.4, 3.2] },
     },
     neurovascular: [
       {

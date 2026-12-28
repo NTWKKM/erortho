@@ -56,7 +56,7 @@ export interface AnatomyLabelAnchor {
   id: string;
   text: string;
   position: Vec3;
-  tone: 'anatomy' | 'fracture' | 'risk' | 'physis';
+  tone: 'anatomy' | 'fracture' | 'risk' | 'physis' | 'artery' | 'nerve';
 }
 
 export interface Subtype3DProfile {

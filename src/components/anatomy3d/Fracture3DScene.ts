@@ -3,18 +3,30 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildBoneAssembly, type BoneAssembly } from './boneGeometry';
 import {
   buildRealBoneAssembly,
+  formatVesselLabel,
   loadAnatomicalArchetype,
 } from './anatomicalMeshLoader';
 import { buildFixationHardware } from './hardwareGeometry';
 import { createAnatomyMaterials, type AnatomyMaterials } from './materials';
 import type {
   AnatomyLabelAnchor,
+  BoneArchetype,
   CameraPreset,
   RenderMode,
   Subtype3DProfile,
   Topic3DConfig,
   Vec3,
 } from './types';
+
+/**
+ * Standard wrist & forearm radiographs place the hand/carpals superiorly (+Y)
+ * and the proximal forearm inferiorly (-Y), opposite to standing BodyParts3D.
+ */
+const RADIOGRAPH_FLIP_Z_ARCHETYPES: ReadonlySet<BoneArchetype> = new Set([
+  'distal-radius',
+  'scaphoid',
+  'forearm',
+]);
 
 export interface ProjectedLabel {
   id: string;
@@ -26,6 +38,7 @@ export interface ProjectedLabel {
 export interface Fracture3DSceneOptions {
   isDark: boolean;
   onProjectedLabels?: (labels: ProjectedLabel[]) => void;
+  onLabelsChange?: (labels: AnatomyLabelAnchor[]) => void;
   onWebGLContextLost?: () => void;
   onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
 }
@@ -45,6 +58,7 @@ export class Fracture3DScene {
   private controls: OrbitControls;
   private materials: AnatomyMaterials;
   private rootGroup: THREE.Group;
+  private orientationGroup: THREE.Group;
   private boneAssembly: BoneAssembly | null = null;
   private neurovascularGroup: THREE.Group;
   private forceArrowsGroup: THREE.Group;
@@ -69,6 +83,7 @@ export class Fracture3DScene {
   private arteryMeshes: THREE.Mesh[] = [];
   private labelAnchors: AnatomyLabelAnchor[] = [];
   private onProjectedLabels?: (labels: ProjectedLabel[]) => void;
+  private onLabelsChange?: (labels: AnatomyLabelAnchor[]) => void;
   private onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
   private loadToken = 0;
   private projVec = new THREE.Vector3();
@@ -83,6 +98,7 @@ export class Fracture3DScene {
     this.container = container;
     this.isDark = options.isDark;
     this.onProjectedLabels = options.onProjectedLabels;
+    this.onLabelsChange = options.onLabelsChange;
     this.onAnatomySourceChange = options.onAnatomySourceChange;
 
     this.scene = new THREE.Scene();
@@ -147,9 +163,11 @@ export class Fracture3DScene {
     );
 
     this.rootGroup = new THREE.Group();
+    this.orientationGroup = new THREE.Group();
     this.neurovascularGroup = new THREE.Group();
     this.forceArrowsGroup = new THREE.Group();
-    this.rootGroup.add(this.neurovascularGroup, this.forceArrowsGroup);
+    this.orientationGroup.add(this.neurovascularGroup, this.forceArrowsGroup);
+    this.rootGroup.add(this.orientationGroup);
     this.scene.add(this.rootGroup);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -220,22 +238,111 @@ export class Fracture3DScene {
     }
   }
 
+  private updateActiveLabels(
+    topic: Topic3DConfig,
+    realArteries: THREE.Mesh[] = [],
+    realNerves: THREE.Mesh[] = [],
+  ): void {
+    const labels: AnatomyLabelAnchor[] = [];
+    const seenNormalized = new Set<string>();
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .replace(/\b(artery|nerve|a|n|branch|br)\b/g, '')
+        .trim();
+
+    // 1. Real BodyParts3D arterial meshes (anchored at actual 3D mesh center)
+    for (let i = 0; i < realArteries.length; i++) {
+      const m = realArteries[i];
+      m.geometry.computeBoundingBox();
+      const box = m.geometry.boundingBox;
+      if (!box) continue;
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      // Slight lateral/vertical stagger when multiple arteries are close
+      const xOffset = center.x >= 0 ? 0.22 : -0.22;
+      const yOffset = (i % 2 === 0 ? 0.14 : -0.14);
+      const text = formatVesselLabel(m.name);
+      labels.push({
+        id: `nv-art-${m.name}`,
+        text,
+        position: [center.x + xOffset, center.y + yOffset, center.z],
+        tone: 'artery',
+      });
+      seenNormalized.add(norm(text));
+    }
+
+    // 2. Real BodyParts3D nerve meshes (if present)
+    for (const m of realNerves) {
+      m.geometry.computeBoundingBox();
+      const box = m.geometry.boundingBox;
+      if (!box) continue;
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      const text = formatVesselLabel(m.name);
+      labels.push({
+        id: `nv-nrv-${m.name}`,
+        text,
+        position: [center.x + (center.x >= 0 ? 0.2 : -0.2), center.y, center.z],
+        tone: 'nerve',
+      });
+      seenNormalized.add(norm(text));
+    }
+
+    // 3. Procedural neurovascular structures (all nerves + fallback arteries)
+    const skipProcArteries = realArteries.length > 0;
+    for (let i = 0; i < topic.neurovascular.length; i++) {
+      const nv = topic.neurovascular[i];
+      if (skipProcArteries && nv.kind === 'artery') continue;
+      if (nv.kind === 'ligament') continue;
+      const mid = nv.points[Math.floor(nv.points.length / 2)] ?? nv.points[0];
+      if (!mid) continue;
+      const shortText = nv.label.replace(/\s*\([^)]*\)/g, '').trim();
+      const key = norm(shortText);
+      if (seenNormalized.has(key)) continue;
+      seenNormalized.add(key);
+      labels.push({
+        id: `nv-proc-${i}`,
+        text: shortText,
+        position: [mid[0] + (mid[0] >= 0 ? 0.2 : -0.2), mid[1], mid[2]],
+        tone: nv.kind === 'artery' ? 'artery' : 'nerve',
+      });
+    }
+
+    // 4. Keep non-duplicate anatomical / fracture / physis labels from topic config
+    for (const lbl of topic.labels) {
+      const key = norm(lbl.text);
+      if (lbl.tone === 'risk' && seenNormalized.has(key)) continue;
+      labels.push(lbl);
+    }
+
+    this.labelAnchors = labels;
+    this.onLabelsChange?.(labels);
+  }
+
   public setFracture(topic: Topic3DConfig, profile: Subtype3DProfile): void {
     this.currentTopic = topic;
     this.currentProfile = profile;
-    this.labelAnchors = topic.labels;
     const token = ++this.loadToken;
+
+    // Align 3D model orientation with clinical radiograph convention
+    this.orientationGroup.rotation.set(
+      0,
+      0,
+      RADIOGRAPH_FLIP_Z_ARCHETYPES.has(topic.archetype) ? Math.PI : 0,
+    );
 
     // Clear previous bone assembly & overlays
     if (this.boneAssembly) {
-      this.rootGroup.remove(this.boneAssembly.root);
+      this.orientationGroup.remove(this.boneAssembly.root);
       this.boneAssembly.root.traverse((obj) => {
         if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
       });
       this.boneAssembly = null;
     }
     if (this.hardwareGroup) {
-      this.rootGroup.remove(this.hardwareGroup);
+      this.orientationGroup.remove(this.hardwareGroup);
       this.hardwareGroup.traverse((obj) => {
         if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
       });
@@ -253,7 +360,7 @@ export class Fracture3DScene {
       this.materials,
     );
     this.boneAssembly.applyRenderMode(this.renderMode, this.materials);
-    this.rootGroup.add(this.boneAssembly.root);
+    this.orientationGroup.add(this.boneAssembly.root);
     this.onAnatomySourceChange?.('procedural');
 
     // Build fixation hardware
@@ -264,10 +371,11 @@ export class Fracture3DScene {
       this.materials,
     );
     this.hardwareGroup.visible = this.showFixation && profile.fixation !== 'none';
-    this.rootGroup.add(this.hardwareGroup);
+    this.orientationGroup.add(this.hardwareGroup);
 
     // Build procedural neurovascular structures at risk
     this.rebuildProceduralNeurovascular(topic, false);
+    this.updateActiveLabels(topic);
 
     // Asynchronously upgrade to real BodyParts3D GLB anatomy when available
     void loadAnatomicalArchetype(topic.archetype).then((loaded) => {
@@ -282,7 +390,7 @@ export class Fracture3DScene {
       );
 
       if (this.boneAssembly) {
-        this.rootGroup.remove(this.boneAssembly.root);
+        this.orientationGroup.remove(this.boneAssembly.root);
         this.boneAssembly.root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
         });
@@ -290,7 +398,7 @@ export class Fracture3DScene {
 
       this.boneAssembly = built.assembly;
       this.boneAssembly.applyRenderMode(this.renderMode, this.materials);
-      this.rootGroup.add(this.boneAssembly.root);
+      this.orientationGroup.add(this.boneAssembly.root);
 
       // Replace procedural arteries with real BodyParts3D arterial meshes while keeping
       // clinically critical peripheral nerve paths (median, ulnar, radial, peroneal)
@@ -306,6 +414,7 @@ export class Fracture3DScene {
         }
         this.rebuildProceduralNeurovascular(topic, built.arteryMeshes.length > 0);
         this.neurovascularGroup.visible = this.renderMode !== 'xray';
+        this.updateActiveLabels(topic, built.arteryMeshes, built.nerveMeshes);
       }
 
       this.applyDisplacement(this.showFixation ? 0 : this.currentDisplacement);
@@ -399,12 +508,6 @@ export class Fracture3DScene {
     this.rootGroup.rotation.y = swayY;
     this.rootGroup.position.y = swayX;
 
-    // Subtle arterial pulsation (~68 bpm = 1.13 Hz)
-    const pulse = 1.0 + Math.pow(Math.max(0, Math.sin(this.animPhase * 7.1)), 4) * 0.11;
-    for (const a of this.arteryMeshes) {
-      a.scale.set(pulse, 1, pulse);
-    }
-
     // Deforming-force living animation (gentle breathing between target and slightly reduced)
     const desired = this.showFixation
       ? 0
@@ -439,7 +542,7 @@ export class Fracture3DScene {
       const projected: ProjectedLabel[] = [];
       for (const anchor of this.labelAnchors) {
         this.projVec.set(...anchor.position);
-        this.projVec.applyMatrix4(this.rootGroup.matrixWorld);
+        this.projVec.applyMatrix4(this.orientationGroup.matrixWorld);
         this.projVec.project(this.camera);
         const visible = this.projVec.z >= -1 && this.projVec.z <= 1;
         projected.push({
