@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Box,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -7,23 +8,22 @@ import {
   ImageOff,
   Maximize2,
   ScanEye,
-  Shapes,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type { FractureId, PatientGroup, XrayImage } from '../types/fracture';
-import { FractureDiagramSvg } from './diagrams/FractureDiagramSvg';
+import { Fracture3DViewer } from './anatomy3d/Fracture3DViewer';
 
-type ViewMode = 'svg' | 'xray' | 'compare';
+type ViewMode = '3d' | 'xray' | 'compare';
 
 interface XrayPanelProps {
   fractureId: FractureId;
   subtypeId: string;
-  subtypeIndex: number;
   subtypeName: string;
   diagramKey: string;
   patientGroup: PatientGroup;
+  isDark: boolean;
   xrays: XrayImage[];
 }
 
@@ -47,17 +47,18 @@ function getSourceBadgeClass(source: XrayImage['source']): string {
 export function XrayPanel({
   fractureId,
   subtypeId,
-  subtypeIndex,
   subtypeName,
   diagramKey,
   patientGroup,
+  isDark,
   xrays,
 }: XrayPanelProps) {
   const hasXrays = xrays.length > 0;
-  const [mode, setMode] = useState<ViewMode>(hasXrays ? 'xray' : 'svg');
+  const [mode, setMode] = useState<ViewMode>(hasXrays ? 'compare' : '3d');
   const [activeIndex, setActiveIndex] = useState(0);
   const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [fullscreen3dOpen, setFullscreen3dOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
 
   const safeIndex = activeIndex < xrays.length ? activeIndex : 0;
@@ -67,9 +68,10 @@ export function XrayPanel({
     setActiveIndex(0);
     setImgStatus('loading');
     setLightboxOpen(false);
+    setFullscreen3dOpen(false);
     setZoomed(false);
     setMode((prev) => {
-      if (xrays.length === 0) return 'svg';
+      if (xrays.length === 0) return '3d';
       return prev;
     });
   }, [subtypeId, xrays.length]);
@@ -90,7 +92,7 @@ export function XrayPanel({
   }, [xrays.length]);
 
   useEffect(() => {
-    if (!lightboxOpen) return;
+    if (!lightboxOpen && !fullscreen3dOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -98,11 +100,12 @@ export function XrayPanel({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setLightboxOpen(false);
+        setFullscreen3dOpen(false);
         setZoomed(false);
-      } else if (event.key === 'ArrowLeft') {
+      } else if (lightboxOpen && event.key === 'ArrowLeft') {
         event.preventDefault();
         goPrev();
-      } else if (event.key === 'ArrowRight') {
+      } else if (lightboxOpen && event.key === 'ArrowRight') {
         event.preventDefault();
         goNext();
       }
@@ -113,30 +116,25 @@ export function XrayPanel({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [lightboxOpen, goNext, goPrev]);
+  }, [lightboxOpen, fullscreen3dOpen, goNext, goPrev]);
 
   const modes: { id: ViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] =
     [
-      { id: 'svg', label: 'SVG', icon: Shapes },
-      { id: 'xray', label: 'X-ray', icon: ScanEye },
       { id: 'compare', label: 'Compare', icon: Columns2 },
+      { id: '3d', label: '3D', icon: Box },
+      { id: 'xray', label: 'X-ray', icon: ScanEye },
     ];
 
-  const renderSvgBox = (compact = false) => (
-    <div
-      className={`flex items-center justify-center rounded-lg bg-[var(--bg-surface)]/70 p-2 dark:bg-[#0d131a] ${
-        compact ? 'aspect-[4/3]' : 'aspect-[4/3]'
-      }`}
-    >
-      <FractureDiagramSvg
-        fractureId={fractureId}
-        subtypeId={subtypeId}
-        subtypeIndex={subtypeIndex}
-        subtypeName={subtypeName}
-        patientGroup={patientGroup}
-        className="h-full w-full"
-      />
-    </div>
+  const render3dBox = (compact = false) => (
+    <Fracture3DViewer
+      fractureId={fractureId}
+      subtypeId={subtypeId}
+      subtypeName={subtypeName}
+      patientGroup={patientGroup}
+      isDark={isDark}
+      compact={compact}
+      onExpandFullscreen={() => setFullscreen3dOpen(true)}
+    />
   );
 
   const renderXrayBox = (compact = false) => {
@@ -153,10 +151,10 @@ export function XrayPanel({
           </p>
           <button
             type="button"
-            onClick={() => setMode('svg')}
+            onClick={() => setMode('3d')}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]/50"
           >
-            View SVG Schematic
+            View 3D Anatomy
           </button>
         </div>
       );
@@ -273,7 +271,7 @@ export function XrayPanel({
       </div>
 
       {/* Multi-view selector pills */}
-      {hasXrays && xrays.length > 1 && mode !== 'svg' && (
+      {hasXrays && xrays.length > 1 && mode !== '3d' && (
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Radiograph views">
           {xrays.map((xray, idx) => {
             const isSelected = idx === safeIndex;
@@ -297,15 +295,15 @@ export function XrayPanel({
       )}
 
       {/* Viewport */}
-      {mode === 'svg' && renderSvgBox()}
+      {mode === '3d' && render3dBox()}
       {mode === 'xray' && renderXrayBox()}
       {mode === 'compare' && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Schematic SVG
+              3D Living Anatomy
             </div>
-            {renderSvgBox(true)}
+            {render3dBox(true)}
           </div>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -317,7 +315,7 @@ export function XrayPanel({
       )}
 
       {/* Caption & Source Attribution */}
-      {mode !== 'svg' && activeXray && (
+      {mode !== '3d' && activeXray && (
         <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-2.5 dark:border-[#243040]">
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             {activeXray.caption}
@@ -344,6 +342,50 @@ export function XrayPanel({
               <span>View source</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen 3D Living Anatomy Modal */}
+      {fullscreen3dOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`3D Living Anatomy fullscreen: ${subtypeName}`}
+          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-3 text-white sm:p-6"
+          onClick={() => setFullscreen3dOpen(false)}
+        >
+          <div
+            className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 min-h-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  3D Living Anatomy
+                </div>
+                <div className="truncate text-sm font-bold text-white sm:text-base">
+                  {subtypeName}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFullscreen3dOpen(false)}
+                className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
+                aria-label="Close 3D fullscreen"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <Fracture3DViewer
+              fractureId={fractureId}
+              subtypeId={subtypeId}
+              subtypeName={subtypeName}
+              patientGroup={patientGroup}
+              isDark={isDark}
+              className="aspect-auto min-h-0 flex-1"
+            />
           </div>
         </div>
       )}

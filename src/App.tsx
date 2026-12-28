@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bone } from 'lucide-react';
-import type { BodyView, FractureId, PatientGroup } from './types/fracture';
+import type { FractureId, PatientGroup } from './types/fracture';
 import { FRACTURE_TOPICS, getFractureById } from './data';
-import { SkeletonViewer } from './components/skeleton/SkeletonViewer';
 import { Header } from './components/Header';
+import { TopicNavBar } from './components/TopicNavBar';
 import { DetailPanel } from './components/DetailPanel';
 
 const THEME_STORAGE_KEY = 'erortho-theme';
@@ -23,7 +23,6 @@ function getInitialDark(): boolean {
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(getInitialDark);
   const [patientGroup, setPatientGroup] = useState<PatientGroup>('adult');
-  const [view, setView] = useState<BodyView>('anterior');
   const [selectedId, setSelectedId] = useState<FractureId>(() => {
     const preferred = getFractureById('adult-distal-radius');
     if (preferred) return preferred.id;
@@ -96,75 +95,33 @@ export function App() {
         onSelectTopic={handleSelectFromSearch}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:py-6">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left Column: Interactive Skeleton + Quick-Select Pills */}
-          <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-4 xl:col-span-4">
-            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-sm sm:p-4">
-              <SkeletonViewer
-                patientGroup={patientGroup}
-                view={view}
-                selectedId={selectedTopic?.id ?? selectedId}
-                onSelectFracture={handleSelectFracture}
-                onChangePatientGroup={handleChangePatientGroup}
-                onChangeView={setView}
-              />
+      <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 lg:py-6">
+        <TopicNavBar
+          topics={FRACTURE_TOPICS}
+          patientGroup={patientGroup}
+          selectedId={selectedTopic?.id ?? selectedId}
+          onChangePatientGroup={handleChangePatientGroup}
+          onSelectFracture={handleSelectFracture}
+        />
+
+        <section>
+          {selectedTopic ? (
+            <DetailPanel topic={selectedTopic} isDark={isDark} />
+          ) : (
+            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                <Bone className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                Atlas Data Loading
+              </h2>
+              <p className="mt-1 max-w-md text-sm text-[var(--text-secondary)]">
+                No fracture topics are registered yet. Select a topic above to inspect its
+                classification, 3D anatomy, radiographic limits, and operative decision checker.
+              </p>
             </div>
-
-            {groupTopics.length > 0 && (
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-sm">
-                <div className="mb-2 flex items-center justify-between">
-                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    {patientGroup === 'adult' ? 'Adult' : 'Pediatric'} Quick Select
-                  </h2>
-                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                    {groupTopics.length} topics
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {groupTopics.map((topic) => {
-                    const active = selectedTopic?.id === topic.id;
-                    return (
-                      <button
-                        key={topic.id}
-                        type="button"
-                        onClick={() => handleSelectFracture(topic.id)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                          active
-                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {topic.name.replace(/ Fracture$/i, '')}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </aside>
-
-          {/* Right Column: Detail Panel or Empty State */}
-          <section className="lg:col-span-8 xl:col-span-8">
-            {selectedTopic ? (
-              <DetailPanel topic={selectedTopic} />
-            ) : (
-              <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                  <Bone className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                  Atlas Data Loading
-                </h2>
-                <p className="mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-                  No fracture topics are registered yet. Once adult and pediatric trauma modules
-                  are connected, select any anatomical region on the skeleton to inspect its
-                  classification, radiographic limits, and operative decision checker.
-                </p>
-              </div>
-            )}
-          </section>
-        </div>
+          )}
+        </section>
       </main>
     </div>
   );

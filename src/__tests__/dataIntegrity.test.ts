@@ -5,29 +5,22 @@ import path from 'node:path';
 // @ts-expect-error @types/node is not installed in this browser-focused tsconfig
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  FRACTURE_3D_CONFIGS,
+  getFracture3DConfig,
+} from '../components/anatomy3d/fractureConfigs';
 import { FRACTURE_TOPICS, getFractureById } from '../data/index';
 import { getSubtypeXrays } from '../data/xrays/index';
 import { ALL_FRACTURE_IDS, type XraySource } from '../types/fracture';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const COMPONENTS_DIR = path.resolve(__dirname, '../components');
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 const VALID_XRAY_SOURCES = new Set<XraySource>([
   'OrthoBullets',
   'Wikimedia Commons',
   'Radiopaedia',
 ]);
-
-function readDirTsxConcat(subdir: string): string {
-  const dirPath = path.join(COMPONENTS_DIR, subdir);
-  const files = (fs.readdirSync(dirPath) as string[]).filter((file: string) =>
-    file.endsWith('.tsx'),
-  );
-  return files
-    .map((file: string) => fs.readFileSync(path.join(dirPath, file), 'utf8') as string)
-    .join('\n');
-}
 
 function isNonEmptyString(value: unknown): boolean {
   return typeof value === 'string' && value.trim().length > 0;
@@ -147,24 +140,30 @@ describe('FRACTURE_TOPICS data integrity', () => {
     }
   });
 
-  it('ensures every ALL_FRACTURE_ID is referenced in skeleton SVG components', () => {
-    const skeletonSource = readDirTsxConcat('skeleton');
-    for (const id of ALL_FRACTURE_IDS) {
-      expect(
-        skeletonSource.includes(`'${id}'`) || skeletonSource.includes(`"${id}"`),
-        `Fracture ID '${id}' is missing from src/components/skeleton/`,
-      ).toBe(true);
-    }
-  });
+  it('ensures every ALL_FRACTURE_ID and all 133 subtypes have explicit Three.js 3D configs', () => {
+    let subtypeCount = 0;
 
-  it('ensures every ALL_FRACTURE_ID is handled in fracture diagram components', () => {
-    const diagramsSource = readDirTsxConcat('diagrams');
     for (const id of ALL_FRACTURE_IDS) {
-      expect(
-        diagramsSource.includes(`'${id}'`) || diagramsSource.includes(`"${id}"`),
-        `Fracture ID '${id}' is missing from src/components/diagrams/`,
-      ).toBe(true);
+      const cfg = FRACTURE_3D_CONFIGS[id];
+      expect(cfg, `Fracture ID '${id}' is missing from FRACTURE_3D_CONFIGS`).toBeDefined();
+      expect(cfg.archetype, `${id} missing archetype`).toBeTruthy();
+      expect(cfg.neurovascular.length, `${id} should define >= 1 neurovascular structure`).toBeGreaterThanOrEqual(1);
     }
+
+    for (const topic of FRACTURE_TOPICS) {
+      const cfg = FRACTURE_3D_CONFIGS[topic.id];
+      for (const subtype of topic.subtypes) {
+        subtypeCount += 1;
+        expect(
+          cfg.subtypes[subtype.id],
+          `Missing explicit 3D subtype config for [${topic.id} / ${subtype.id}]`,
+        ).toBeDefined();
+        const resolved = getFracture3DConfig(topic.id, subtype.id);
+        expect(resolved.subtypeProfile.fixation).toBeTruthy();
+      }
+    }
+
+    expect(subtypeCount).toBe(133);
   });
 
   it('ensures every subtype across all 29 topics has >= 1 valid X-ray image on disk', () => {

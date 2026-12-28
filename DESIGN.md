@@ -19,20 +19,23 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 
 ---
 
-## ADR-002: Dual-Modality Visual Layer (Programmatic SVG Schematics + Local WebP Radiographs)
+## ADR-002: Dual-Modality Visual Layer (Three.js 3D Living Anatomy + Local WebP Radiographs)
 
-- **Context:** Plain radiographs show authentic cortical patterns and subtle radiographic signs (e.g., fat pad sign, Terry-Thomas gap, cortical step-off) that schematic drawings oversimplify; conversely, schematics isolate fracture lines, displacement vectors, ligament tears, and open physes far more clearly than low-contrast plain films. Hotlinking external medical images fails offline and risks link rot or CORS/referrer blocks.
+- **Context:** Plain radiographs show authentic cortical patterns and subtle radiographic signs (e.g., fat pad sign, Terry-Thomas gap, cortical step-off) that static 2D drawings oversimplify; conversely, interactive 3D anatomy isolates fracture planes, deforming muscle forces, neurovascular structures at risk, open physes, and fixation hardware far more intuitively than flat diagrams or plain films alone. Hotlinking external medical images or 3D `.glb` assets fails offline and risks link rot.
 - **Decision:** Pair every `FractureSubtype` (`133` total) with **both**:
-  1. A programmatic vector schematic (`FractureDiagramSvg` + `diagramPrimitives.tsx`) rendered inline at `280×200` with unique `useId()` SVG `<defs>` prefixes so multiple diagrams can coexist without marker/pattern ID collisions.
-  2. At least one locally bundled `.webp` radiograph (`198` films, `3.37 MB` total under `public/xrays/<fracture-id>/`) carrying explicit `source`, `sourceUrl`, and `license` metadata, presented through a unified 3-mode `XrayPanel` (`SVG` · `X-ray` · `Compare`) plus a fullscreen 1×/2× lightbox.
+  1. A procedural Three.js PBR 3D Living Anatomy model (`Fracture3DViewer` + `Fracture3DScene` + 19 `BoneArchetype` assemblies under `src/components/anatomy3d/`) featuring living idle motion, oscillating deforming-force vectors, `Bone / Cutaway / X-ray` render modes, `3D / AP / Lat / Obl` camera presets, projected neurovascular callouts, and `Reduce & Fix` implant preview.
+  2. At least one locally bundled `.webp` radiograph (`198` films, `3.37 MB` total under `public/xrays/<fracture-id>/`) carrying explicit `source`, `sourceUrl`, and `license` metadata, presented through a unified 3-mode `XrayPanel` (`Compare` default · `3D` · `X-ray`) plus fullscreen modals for both 3D and X-ray.
 - **Rationale:**
-  - **Compare Mode** bridges textbook classification mechanics and real-world film interpretation side-by-side.
+  - **Compare Mode** (default in the full-width layout) bridges 3D fracture biomechanics and real-world film interpretation side-by-side.
+  - Procedural geometry + 256×256 `CanvasTexture` PBR maps keep the entire 3D system 100% offline with zero external `.glb` downloads.
   - WebP encoding keeps all 198 radiographs at **`3.37 MB` total** (~17 KB average per film), allowing full git repository inclusion and fast mobile caching without Git LFS.
-  - `dataIntegrity.test.ts` inspects raw `RIFF....WEBP` magic bytes and minimum file size (`> 2,048` bytes) on disk, catching truncated downloads or HTML error pages masquerading as `.webp` files.
+  - `dataIntegrity.test.ts` verifies both explicit `FRACTURE_3D_CONFIGS` coverage for all 29 topics / 133 subtypes and raw `RIFF....WEBP` magic bytes on disk.
 - **Trade-offs & Consequences:**
-  - Maintaining bespoke SVG geometry (`~2,400` LOC across `src/components/diagrams/`) requires coordinate tuning when adding new fracture patterns, mitigated by reusable primitives (`FxLine`, `DisplacementArrow`, `AngleArc`, `PhysisLine`, `LegendStrip`) and a safe generic fallback schematic.
+  - Adding `three` increases the main JS bundle (`~1.29 MB` / gzip `~341 KB`), currently emitted as a single chunk; lazy-loading or `manualChunks` splitting is tracked in the technical debt ledger below.
+  - WebGL-less environments fall back gracefully to a notice directing clinicians to the X-ray film tab.
 - **Rejected Alternatives:**
-  - *External image URLs (hotlinking OrthoBullets / Wikimedia / Radiopaedia):* Breaks offline PWA guarantee and suffers from upstream URL changes.
+  - *Keeping the clickable 2D SVG skeleton & static SVG diagrams:* Took permanent horizontal screen space (`4/12` columns) while offering less spatial clarity than Top Bar pills + full-width 3D/X-ray Compare mode.
+  - *External `.glb` asset packs or hotlinked images:* Breaks offline PWA guarantees and complicates per-subtype fragment displacement/fixation animation.
   - *PNG/JPEG radiograph assets:* 3×–6× larger repository and cache footprint compared with optimized WebP.
 
 ---
@@ -62,7 +65,7 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
   - Relative asset paths avoid hardcoding `/erortho/` in source files or needing separate build configurations per environment.
   - Runtime cache-first on `.webp` films avoids downloading all 198 radiographs (`3.37 MB`) upfront on first visit while permanently caching every viewed film for subsequent offline use.
 - **Trade-offs & Consequences:**
-  - Because `sw.js` caches viewed `.webp` films lazily on demand rather than precaching all 198 files on `install`, a user going offline immediately after initial page load will have all 29 topics, text protocols, and **all 133 SVG schematics** offline, plus whichever X-ray films were already viewed.
+  - Because `sw.js` caches viewed `.webp` films lazily on demand rather than precaching all 198 files on `install`, a user going offline immediately after initial page load will have all 29 topics, text protocols, and **all 133 procedural 3D models** offline, plus whichever X-ray films were already viewed.
   - Bumping `CACHE_NAME` in `public/sw.js` (currently `er-ortho-shell-v3`) is manual when app-shell caching semantics change.
 - **Rejected Alternatives:**
   - *`vite-plugin-pwa` / Workbox precaching all 200+ assets:* Adds build-plugin complexity and forces an immediate multi-megabyte install burst on cellular ED connections.
@@ -77,7 +80,7 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
   - Preserves optimal radiograph dynamic range against a dark bezel even when surrounding text cards are in Light Editorial mode.
   - Semantic `--status-*` pairs (`nonop` green, `relative` amber, `op` crimson, `alert` red) automatically adjust contrast ratios across light and dark surfaces without duplicating Tailwind `dark:` classes on every badge.
 - **Trade-offs & Consequences:**
-  - Components mix Tailwind utility classes referencing `var(--token)` and inline `style={{ ... }}` objects (notably in `SkeletonViewer` and `RegionalZoomModal`); both consume the same root CSS variables.
+  - Components primarily use Tailwind utility classes referencing `var(--token)` CSS variables, while `Fracture3DScene` mirrors Light / PACS Dark mode via `setTheme(isDark)` updating lighting exposure and material colors.
 
 ---
 
@@ -85,6 +88,7 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 
 1. **Lazy Offline X-ray Caching (`public/sw.js`):** Unvisited `.webp` radiographs are not precached on initial Service Worker install. If strict "100% of films available offline immediately after first load" becomes a requirement, add an optional *"Download All Offline Films (`3.4 MB`)"* background cache warmer button in `Header` rather than blocking initial install.
 2. **Manual Service Worker Cache Version (`CACHE_NAME`):** `public/sw.js` uses a static string (`er-ortho-shell-v3`). Vite's content-hashed `assets/index-*.js` and `index-*.css` update naturally via network-first `index.html` navigations, but changes to unhashed `public/` files (`icon.svg`, `manifest.webmanifest`, or replaced `.webp` filenames) require bumping `CACHE_NAME` or renaming the asset.
-3. **URL Deep-Linking / History State:** `App.tsx` stores `selectedId`, `patientGroup`, and `view` purely in React `useState` without syncing to URL hash/query parameters (e.g., `#topic=adult-distal-radius`). Adding lightweight hash synchronization would allow clinicians to bookmark or share direct links to specific fracture topics or subtypes while preserving static GitHub Pages compatibility.
+3. **URL Deep-Linking / History State:** `App.tsx` stores `selectedId` and `patientGroup` purely in React `useState` without syncing to URL hash/query parameters (e.g., `#topic=adult-distal-radius`). Adding lightweight hash synchronization would allow clinicians to bookmark or share direct links to specific fracture topics or subtypes while preserving static GitHub Pages compatibility.
 4. **`@types/node` Omission in `tsconfig.json`:** `tsconfig.json` targets browser DOM types exclusively (`"types": ["vite/client"]`), so `src/__tests__/dataIntegrity.test.ts` uses three `// @ts-expect-error` annotations on `node:fs`, `node:path`, and `node:url` imports so `tsc --noEmit` succeeds without polluting browser globals with Node types. Splitting a `tsconfig.test.json` (or adding `@types/node` scoped solely to test configs) would remove those suppressions cleanly.
 5. **Global Subtype ID Namespace:** `SUBTYPE_XRAYS` merges all three cohort maps into a single `Record<string, XrayImage[]>`. While pediatric subtypes are prefixed (`peds-clav-*`, `peds-dr-*`), several adult subtypes use shorter classification slugs (`compression`, `burst`, `mason-1`). Adding a uniqueness assertion on `subtype.id` across all topics in `dataIntegrity.test.ts` will guard against accidental key collisions as new topics are added.
+6. **Three.js Bundle Chunk Splitting:** The production build currently emits one `~1.29 MB` JS bundle (`gzip ~341 KB`) containing React, clinical datasets, and `three`. Configuring Rollup `manualChunks` (or lazy `import()`) for `three` will improve initial parse/cache efficiency on mobile devices.

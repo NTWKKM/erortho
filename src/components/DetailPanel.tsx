@@ -19,6 +19,7 @@ type SectionTab = 'types' | 'imaging' | 'decision' | 'management';
 
 interface DetailPanelProps {
   topic: FractureTopic;
+  isDark: boolean;
 }
 
 const DEFAULT_MGMT_META: Record<
@@ -44,13 +45,13 @@ const DEFAULT_MGMT_META: Record<
 
 const TABS: { id: SectionTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
   [
-    { id: 'types', label: 'Types, SVG & X-ray', icon: Layers },
+    { id: 'types', label: 'Types, 3D & X-ray', icon: Layers },
     { id: 'imaging', label: 'Imaging & Params', icon: ScanLine },
     { id: 'decision', label: 'Decision Checker', icon: ClipboardCheck },
     { id: 'management', label: 'Management', icon: Stethoscope },
   ];
 
-export function DetailPanel({ topic }: DetailPanelProps) {
+export function DetailPanel({ topic, isDark }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<SectionTab>('types');
   const [subtypeIndex, setSubtypeIndex] = useState(0);
 
@@ -188,21 +189,21 @@ export function DetailPanel({ topic }: DetailPanelProps) {
                 })}
               </div>
 
-              {/* Lightbox Diagram + Subtype Details */}
-              <div className="grid gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-6">
+              {/* 3D Living Anatomy + X-ray + Subtype Details */}
+              <div className="grid gap-5 xl:grid-cols-12">
+                <div className="xl:col-span-8">
                   <XrayPanel
                     fractureId={topic.id}
                     subtypeId={activeSubtype.id}
-                    subtypeIndex={subtypeIndex}
                     subtypeName={activeSubtype.name}
                     diagramKey={activeSubtype.diagramKey}
                     patientGroup={topic.patientGroup}
+                    isDark={isDark}
                     xrays={getSubtypeXrays(activeSubtype.id)}
                   />
                 </div>
 
-                <div className="flex flex-col justify-between space-y-4 lg:col-span-6">
+                <div className="flex flex-col justify-between space-y-4 xl:col-span-4">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h4 className="text-base font-bold text-[var(--text-primary)]">
