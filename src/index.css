@@ -1,91 +1,39 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Vantage (deal 1/3, seed emergency-department-orthopedic-trauma-024a·bb94a15c·2026-12-28·r0) · redesign: full
+ * nav: 3-zone top bar + flat hairline topic strip · signature: dual 3D living anatomy and PACS radiograph compare stage · states: loading, empty, error, full · vantage: object/steel · modes: light+dark
+ * axes: dark/grotesk-sans/chromatic-lime · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P8 H8 E9 S8 R9 V9 · weakest: P, tightened above-the-fold masthead and red-flag strip so the 3D/X-ray stage opens immediately */
+
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-mode="dark"], [data-mode="dark"] *));
 
-:root {
-  color-scheme: light;
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-  /* Light-First Clinical Editorial */
-  --bg-canvas: #f8f7f4;
-  --bg-surface: #ffffff;
-  --bg-surface-muted: #f1efe9;
-  --bg-elevated: #ffffff;
-
-  --text-primary: #14191f;
-  --text-secondary: #4a5562;
-  --text-muted: #6c7785;
-
-  --border-subtle: #e2dfd7;
-  --border-strong: #c9c4b8;
-
-  --accent-primary: #0f4c5c;
-  --accent-primary-hover: #0b3a46;
-  --accent-soft: #e6f0f2;
-
-  --bone-fill: #e9e4d8;
-  --bone-stroke: #494238;
-  --bone-highlight: #0f4c5c;
-
-  --status-nonop: #1f6f4a;
-  --status-nonop-bg: #e8f5ee;
-  --status-relative: #9a5b00;
-  --status-relative-bg: #fdf3e1;
-  --status-op: #a4262c;
-  --status-op-bg: #fbe9ea;
-  --status-alert: #b42318;
-  --status-alert-bg: #fef3f2;
+/* Vantage signature corner-tick measurement frame */
+.ticks {
+  position: relative;
 }
 
-.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* PACS Dark Mode */
-  --bg-canvas: #0b0f14;
-  --bg-surface: #121820;
-  --bg-surface-muted: #18202b;
-  --bg-elevated: #1c2532;
-
-  --text-primary: #eef2f6;
-  --text-secondary: #b1bac6;
-  --text-muted: #7f8b99;
-
-  --border-subtle: #243040;
-  --border-strong: #35455a;
-
-  --accent-primary: #4ea8be;
-  --accent-primary-hover: #69bbd0;
-  --accent-soft: #132c36;
-
-  --bone-fill: #242d39;
-  --bone-stroke: #9fb0c4;
-  --bone-highlight: #5bc0d6;
-
-  --status-nonop: #4cc38a;
-  --status-nonop-bg: #122a20;
-  --status-relative: #e6a23c;
-  --status-relative-bg: #2d2211;
-  --status-op: #f16e74;
-  --status-op-bg: #321619;
-  --status-alert: #ff7a70;
-  --status-alert-bg: #331614;
+.ticks::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: var(--rule-hair) solid var(--color-rule-2);
+  -webkit-mask:
+    conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 /
+    calc(100% - var(--tick)) calc(100% - var(--tick));
+  mask:
+    conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 /
+    calc(100% - var(--tick)) calc(100% - var(--tick));
 }
 
-@layer base {
-  html,
-  body,
-  #root {
-    min-height: 100%;
-  }
+/* Subtle scrollbar hiding for compact horizontal topic strip */
+.no-scrollbar {
+  scrollbar-width: none;
+}
 
-  body {
-    margin: 0;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family:
-      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

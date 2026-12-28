@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sloplint": "node .skills/hallmark/scripts/sloplint.mjs src index.html --scope app --genre modern-minimal",
+    "hallmark:theme": "node .skills/hallmark/scripts/theme.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

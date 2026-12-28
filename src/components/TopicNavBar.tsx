@@ -38,9 +38,9 @@ function getTopicBucket(topic: FractureTopic): Exclude<RegionFilter, 'all'> {
 
 const ADULT_FILTERS: { id: RegionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'upper', label: 'Upper Extremity' },
-  { id: 'spine-pelvis', label: 'Spine & Pelvis' },
-  { id: 'lower', label: 'Lower Extremity' },
+  { id: 'upper', label: 'Upper extremity' },
+  { id: 'spine-pelvis', label: 'Spine & pelvis' },
+  { id: 'lower', label: 'Lower extremity' },
 ];
 
 const PEDS_FILTERS: { id: RegionFilter; label: string }[] = [
@@ -84,7 +84,7 @@ export function TopicNavBar({
 
   const filters = patientGroup === 'adult' ? ADULT_FILTERS : PEDS_FILTERS;
 
-  // Keep the active fracture pill visible in the horizontal strip on mobile without scrolling the page
+  // Keep the active fracture visible in the horizontal strip on mobile without scrolling the page
   useEffect(() => {
     const container = pillListRef.current;
     if (!container) return;
@@ -104,105 +104,89 @@ export function TopicNavBar({
   return (
     <nav
       aria-label="Fracture topic navigation"
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 shadow-sm sm:p-3.5"
+      className="space-y-2 border-b border-rule pb-3"
     >
-      <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] pb-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5 sm:pb-2.5">
-        <div className="flex items-center justify-between gap-1.5 sm:justify-start sm:gap-2">
-          {/* Adult / Pediatric Segmented Toggle */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Adult / Pediatric Segmented Control (calm surface active state) */}
           <div
             role="group"
             aria-label="Patient group"
-            className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-0.5"
+            className="inline-flex rounded-control border border-rule bg-paper-2 p-0.5"
           >
             <button
               type="button"
               onClick={() => handleGroupSwitch('adult')}
               aria-pressed={patientGroup === 'adult'}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                 patientGroup === 'adult'
-                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border border-rule-2 bg-paper-3 text-ink'
+                  : 'border border-transparent text-muted hover:text-ink'
               }`}
             >
               <span>Adult</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none ${
-                  patientGroup === 'adult'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                }`}
-              >
-                {counts.adult}
-              </span>
+              <span className="num text-[11px] text-muted">{counts.adult}</span>
             </button>
             <button
               type="button"
               onClick={() => handleGroupSwitch('pediatric')}
               aria-pressed={patientGroup === 'pediatric'}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                 patientGroup === 'pediatric'
-                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border border-rule-2 bg-paper-3 text-ink'
+                  : 'border border-transparent text-muted hover:text-ink'
               }`}
             >
               <span className="sm:hidden">Peds</span>
               <span className="hidden sm:inline">Pediatric</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none ${
-                  patientGroup === 'pediatric'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                }`}
-              >
-                {counts.pediatric}
-              </span>
+              <span className="num text-[11px] text-muted">{counts.pediatric}</span>
             </button>
           </div>
 
-          {/* ER Quick / Full Atlas Mode Toggle */}
+          {/* ER Quick / Full Atlas Mode Switch (calm surface active state) */}
           <div
             role="group"
             aria-label="Display mode"
-            className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-0.5"
+            className="inline-flex rounded-control border border-rule bg-paper-2 p-0.5"
           >
             <button
               type="button"
               data-testid="mode-toggle-quick"
               onClick={() => onChangeAppMode('quick')}
               aria-pressed={appMode === 'quick'}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                 appMode === 'quick'
-                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border border-rule-2 bg-paper-3 text-ink'
+                  : 'border border-transparent text-muted hover:text-ink'
               }`}
             >
-              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Zap className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               <span className="sm:hidden">Quick</span>
-              <span className="hidden sm:inline">ER Quick</span>
+              <span className="hidden sm:inline">ER quick</span>
             </button>
             <button
               type="button"
               data-testid="mode-toggle-atlas"
               onClick={() => onChangeAppMode('atlas')}
               aria-pressed={appMode === 'atlas'}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                 appMode === 'atlas'
-                  ? 'bg-[var(--accent-primary)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border border-rule-2 bg-paper-3 text-ink'
+                  : 'border border-transparent text-muted hover:text-ink'
               }`}
             >
-              <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               <span className="sm:hidden">Atlas</span>
-              <span className="hidden sm:inline">Full Atlas</span>
+              <span className="hidden sm:inline">Full atlas</span>
             </button>
           </div>
         </div>
 
-        {/* Region Filter Pills (single scrollable row on mobile) */}
+        {/* Region Filter Tabs (clean unboxed underline tabs) */}
         <div
           role="group"
           aria-label="Filter by anatomical region"
-          className="flex flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap sm:gap-1.5 sm:overflow-visible"
+          className="no-scrollbar flex flex-nowrap items-center gap-4 overflow-x-auto sm:flex-wrap sm:overflow-visible"
         >
           {filters.map((f) => {
             const active = regionFilter === f.id;
@@ -212,10 +196,10 @@ export function TopicNavBar({
                 type="button"
                 onClick={() => setRegionFilter(f.id)}
                 aria-pressed={active}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? 'border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]'
+                    ? 'border-accent text-ink'
+                    : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
                 {f.label}
@@ -225,10 +209,10 @@ export function TopicNavBar({
         </div>
       </div>
 
-      {/* Horizontal Topic Pills */}
+      {/* Fracture Topic Strip (single accent focal anchor for active topic) */}
       <div
         ref={pillListRef}
-        className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 sm:mt-2.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
       >
         {visibleTopics.map((topic) => {
           const active = topic.id === selectedId;
@@ -238,10 +222,10 @@ export function TopicNavBar({
               type="button"
               onClick={() => onSelectFracture(topic.id)}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-control border px-2.5 py-1 text-xs font-medium transition-colors ${
                 active
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white shadow-xs'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]'
+                  ? 'border-accent bg-accent text-accent-ink'
+                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
               }`}
             >
               {topic.name.replace(/ Fracture$/i, '')}

@@ -1,4 +1,3 @@
-import { AlertTriangle, Bandage, CheckCircle2, Scissors, ShieldCheck, Wrench } from 'lucide-react';
 import type { FractureTopic } from '../types/fracture';
 
 interface ManagementSectionProps {
@@ -9,124 +8,102 @@ interface ManagementSectionProps {
 export function ManagementSection({ indications, management }: ManagementSectionProps) {
   return (
     <div className="space-y-6">
-      {/* Side-by-side Indications */}
+      {/* Side-by-side Indications (flat hairline split) */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-[var(--status-nonop)]/30 bg-[var(--status-nonop-bg)]/45 p-4">
-          <div className="mb-2.5 flex items-center gap-2 text-[var(--status-nonop)]">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <h4 className="text-xs font-bold uppercase tracking-wider">
-              Non-Operative Indications
-            </h4>
-          </div>
-          <ul className="space-y-1.5 text-sm text-[var(--text-primary)]">
+        <section className="rounded-card border border-status-nonop/35 bg-status-nonop-bg p-4">
+          <h4 className="mb-3 text-sm font-medium text-status-nonop">
+            Non-operative indications
+          </h4>
+          <ul className="space-y-2 text-sm text-ink">
             {indications.nonOperative.map((item) => (
-              <li key={item} className="flex gap-2 leading-snug">
-                <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-nonop)]"
-                  aria-hidden="true"
-                />
-                <span>{item}</span>
+              <li key={item} className="leading-snug break-words">
+                {item}
               </li>
             ))}
           </ul>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-[var(--status-op)]/30 bg-[var(--status-op-bg)]/45 p-4">
-          <div className="mb-2.5 flex items-center gap-2 text-[var(--status-op)]">
-            <Scissors className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <h4 className="text-xs font-bold uppercase tracking-wider">
-              Operative Indications
-            </h4>
-          </div>
+        <section className="rounded-card border border-status-op/35 bg-status-op-bg p-4">
+          <h4 className="mb-3 text-sm font-medium text-status-op">Operative indications</h4>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div>
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--status-op)]">
-                Absolute
-              </div>
-              <ul className="space-y-1 text-sm text-[var(--text-primary)]">
+              <div className="mb-1.5 text-xs font-medium text-status-op">Absolute</div>
+              <ul className="space-y-1.5 text-sm text-ink">
                 {indications.operativeAbsolute.map((item) => (
-                  <li key={item} className="flex gap-2 leading-snug">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-op)]" />
-                    <span>{item}</span>
+                  <li key={item} className="leading-snug break-words">
+                    {item}
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div>
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--status-relative)]">
-                Relative
-              </div>
-              <ul className="space-y-1 text-sm text-[var(--text-primary)]">
+            <div className="border-t border-status-op/20 pt-3">
+              <div className="mb-1.5 text-xs font-medium text-status-relative">Relative</div>
+              <ul className="space-y-1.5 text-sm text-ink">
                 {indications.operativeRelative.map((item) => (
-                  <li key={item} className="flex gap-2 leading-snug">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-relative)]" />
-                    <span>{item}</span>
+                  <li key={item} className="leading-snug break-words">
+                    {item}
                   </li>
                 ))}
               </ul>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Step-by-Step Protocol Blocks */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <ProtocolCard
-          step="1"
-          title="Initial ER Stabilization"
-          icon={<Bandage className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />}
+      {/* Step-by-Step Clinical Protocol Grid */}
+      <div className="grid divide-y divide-rule rounded-card border border-rule bg-paper-2 md:grid-cols-2 md:divide-y-0">
+        <ProtocolBlock
+          step="01"
+          title="Initial ER stabilization"
           items={management.erInitial}
+          borderClass="md:border-r md:border-b border-rule"
         />
-        <ProtocolCard
-          step="2"
-          title="Definitive Non-Operative Protocol"
-          icon={<ShieldCheck className="h-4 w-4 text-[var(--status-nonop)]" aria-hidden="true" />}
+        <ProtocolBlock
+          step="02"
+          title="Definitive non-operative protocol"
           items={management.nonOperativeProtocol}
+          borderClass="md:border-b border-rule"
         />
-        <ProtocolCard
-          step="3"
-          title="Definitive Operative Options"
-          icon={<Wrench className="h-4 w-4 text-[var(--status-op)]" aria-hidden="true" />}
+        <ProtocolBlock
+          step="03"
+          title="Definitive operative options"
           items={management.operativeOptions}
+          borderClass="md:border-r border-rule"
         />
-        <ProtocolCard
-          step="4"
-          title="Key Complications to Watch"
-          icon={<AlertTriangle className="h-4 w-4 text-[var(--status-relative)]" aria-hidden="true" />}
+        <ProtocolBlock
+          step="04"
+          title="Key complications to watch"
           items={management.complications}
+          borderClass=""
         />
       </div>
     </div>
   );
 }
 
-interface ProtocolCardProps {
+interface ProtocolBlockProps {
   step: string;
   title: string;
-  icon: React.ReactNode;
   items: string[];
+  borderClass: string;
 }
 
-function ProtocolCard({ step, title, icon, items }: ProtocolCardProps) {
+function ProtocolBlock({ step, title, items, borderClass }: ProtocolBlockProps) {
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-      <div className="mb-2.5 flex items-center gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface-muted)] text-[11px] font-bold text-[var(--text-secondary)]">
-          {step}
-        </span>
-        {icon}
-        <h4 className="text-sm font-bold text-[var(--text-primary)]">{title}</h4>
+    <section className={`min-w-0 p-4 sm:p-5 ${borderClass}`}>
+      <div className="mb-3 flex items-baseline gap-2.5">
+        <span className="num text-xs font-medium text-muted">{step}</span>
+        <h4 className="text-sm font-medium text-ink">{title}</h4>
       </div>
-      <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
+      <ul className="space-y-2 text-sm text-ink-2">
         {items.map((item) => (
-          <li key={item} className="flex gap-2 leading-snug">
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--border-strong)]" />
-            <span>{item}</span>
+          <li key={item} className="leading-snug break-words">
+            {item}
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

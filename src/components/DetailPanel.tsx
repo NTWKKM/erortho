@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   ExternalLink,
   Layers,
@@ -28,37 +29,36 @@ const DEFAULT_MGMT_META: Record<
   { label: string; className: string }
 > = {
   'non-operative': {
-    label: 'Default: Non-Operative',
-    className:
-      'border-[var(--status-nonop)]/35 bg-[var(--status-nonop-bg)] text-[var(--status-nonop)]',
+    label: 'Default non-operative',
+    className: 'border-status-nonop/35 bg-status-nonop-bg text-status-nonop',
   },
   operative: {
-    label: 'Default: Operative',
-    className:
-      'border-[var(--status-op)]/35 bg-[var(--status-op-bg)] text-[var(--status-op)]',
+    label: 'Default operative',
+    className: 'border-status-op/35 bg-status-op-bg text-status-op',
   },
   depends: {
-    label: 'Management: Depends',
-    className:
-      'border-[var(--status-relative)]/35 bg-[var(--status-relative-bg)] text-[var(--status-relative)]',
+    label: 'Case-dependent',
+    className: 'border-status-relative/35 bg-status-relative-bg text-status-relative',
   },
 };
 
 const TABS: { id: SectionTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
   [
     { id: 'types', label: 'Types, 3D & X-ray', icon: Layers },
-    { id: 'imaging', label: 'Imaging & Params', icon: ScanLine },
-    { id: 'decision', label: 'Decision Checker', icon: ClipboardCheck },
+    { id: 'imaging', label: 'Imaging & limits', icon: ScanLine },
+    { id: 'decision', label: 'Decision checker', icon: ClipboardCheck },
     { id: 'management', label: 'Management', icon: Stethoscope },
   ];
 
 export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<SectionTab>(requestedTab?.tab ?? 'types');
   const [subtypeIndex, setSubtypeIndex] = useState(0);
+  const [showEpidemiology, setShowEpidemiology] = useState(false);
 
   useEffect(() => {
     setSubtypeIndex(0);
     setActiveTab('types');
+    setShowEpidemiology(false);
   }, [topic.id]);
 
   useEffect(() => {
@@ -71,70 +71,66 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
   const mgmtMeta = activeSubtype ? DEFAULT_MGMT_META[activeSubtype.defaultManagement] : null;
 
   return (
-    <article className="space-y-5">
-      {/* Header Card */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-6">
+    <article className="space-y-3.5">
+      {/* Compact Clinical Masthead (deduplicated metadata, progressive epidemiology) */}
+      <header className="space-y-1.5 border-b border-rule pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 font-semibold text-[var(--text-secondary)]">
-                {topic.region}
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="text-xl font-normal text-ink sm:text-2xl">{topic.name}</h2>
+              <span className="text-xs text-muted">
+                {topic.region} / {topic.patientGroup === 'adult' ? 'Adult' : 'Pediatric'}
               </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                  topic.patientGroup === 'adult'
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                    : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
-                }`}
-              >
-                {topic.patientGroup === 'adult' ? 'Adult' : 'Pediatric'}
-              </span>
-              {topic.zoomRegion && (
-                <span className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {topic.zoomRegion}
-                </span>
-              )}
             </div>
-
-            <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-              {topic.name}
-            </h2>
+            <p className="max-w-[88ch] text-xs leading-relaxed text-ink-2 sm:text-sm">
+              {topic.summary}
+            </p>
           </div>
 
-          <a
-            href={topic.orthobulletsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/30 bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)] hover:text-white"
-          >
-            <span>Orthobullets Reference</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowEpidemiology((prev) => !prev)}
+              aria-expanded={showEpidemiology}
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-rule bg-paper-2 px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-rule-2 hover:text-ink"
+            >
+              <span>Epidemiology</span>
+              {showEpidemiology ? (
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+            </button>
+
+            <a
+              href={topic.orthobulletsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-rule-2 bg-paper-2 px-2.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              <span>Orthobullets</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{topic.summary}</p>
-
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-          <Activity
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
-            aria-hidden="true"
-          />
-          <div>
-            <span className="font-bold text-[var(--text-primary)]">Epidemiology: </span>
+        {showEpidemiology && (
+          <p className="max-w-[88ch] border-t border-rule pt-2 text-xs leading-relaxed text-ink-2">
+            <span className="font-medium text-ink">Epidemiology: </span>
             {topic.epidemiology}
-          </div>
-        </div>
-      </div>
+          </p>
+        )}
+      </header>
 
-      {/* ER Red Flags Banner */}
+      {/* Compact Collapsible ER Red Flags Strip */}
       <RedFlagsBanner redFlags={topic.redFlags} />
 
-      {/* Section Tabs + Content */}
-      <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
+      {/* Section Tabs + Flat Content Stage */}
+      <div className="space-y-3.5">
         <div
           role="tablist"
           aria-label="Fracture detail sections"
-          className="flex overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/50 px-2 pt-2"
+          className="no-scrollbar flex overflow-x-auto border-b border-rule"
         >
           {TABS.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
@@ -145,10 +141,10 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(id)}
-                className={`-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold tracking-wide transition-colors sm:text-sm ${
+                className={`-mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)] rounded-t-lg'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'border-accent text-ink'
+                    : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -158,47 +154,44 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
           })}
         </div>
 
-        <div className="p-4 sm:p-6">
+        <div className="min-w-0">
           {activeTab === 'types' && activeSubtype && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Classification System
-                  </div>
-                  <h3 className="break-words text-lg font-bold leading-snug text-[var(--text-primary)]">
+            <div className="space-y-3">
+              {/* Compact Classification Header + Subtype Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <h3 className="min-w-0 break-words text-base font-medium text-ink">
                     {topic.classificationSystem}
                   </h3>
+                  <span className="num shrink-0 text-xs text-muted">
+                    {topic.subtypes.length} subtypes
+                  </span>
                 </div>
-                <span className="shrink-0 text-xs text-[var(--text-muted)]">
-                  {topic.subtypes.length} subtypes
-                </span>
+
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fracture subtypes">
+                  {topic.subtypes.map((sub, idx) => {
+                    const selected = idx === subtypeIndex;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setSubtypeIndex(idx)}
+                        className={`max-w-full truncate whitespace-nowrap rounded-control border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
+                        }`}
+                      >
+                        {sub.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Subtype Selector Pills */}
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Fracture subtypes">
-                {topic.subtypes.map((sub, idx) => {
-                  const selected = idx === subtypeIndex;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => setSubtypeIndex(idx)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
-                        selected
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white shadow-sm'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {sub.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 3D Living Anatomy + X-ray + Subtype Details */}
-              <div className="grid gap-5 xl:grid-cols-12">
-                <div className="xl:col-span-8">
+              {/* 3D Living Anatomy + X-ray + Subtype Dossier */}
+              <div className="grid items-start gap-6 xl:grid-cols-12">
+                <div className="min-w-0 xl:col-span-8">
                   <XrayPanel
                     fractureId={topic.id}
                     subtypeId={activeSubtype.id}
@@ -210,47 +203,49 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
                   />
                 </div>
 
-                <div className="flex flex-col justify-between space-y-4 xl:col-span-4">
-                  <div className="space-y-3">
+                <aside className="min-w-0 space-y-4 border-t border-rule pt-4 xl:col-span-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h4 className="text-base font-bold text-[var(--text-primary)]">
+                      <h4 className="min-w-0 flex-1 break-words text-base font-medium text-ink">
                         {activeSubtype.name}
                       </h4>
                       {mgmtMeta && (
                         <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${mgmtMeta.className}`}
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-control border px-2 py-0.5 text-xs font-medium ${mgmtMeta.className}`}
                         >
                           {mgmtMeta.label}
                         </span>
                       )}
                     </div>
 
-                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    <p className="text-sm leading-relaxed text-ink-2 break-words">
                       {activeSubtype.description}
                     </p>
-
-                    {activeSubtype.mechanism && (
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 px-3 py-2 text-xs text-[var(--text-secondary)]">
-                        <span className="font-bold text-[var(--text-primary)]">Mechanism: </span>
-                        {activeSubtype.mechanism}
-                      </div>
-                    )}
-
-                    <div>
-                      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        Key Radiographic &amp; Clinical Features
-                      </div>
-                      <ul className="space-y-1.5 text-sm text-[var(--text-primary)]">
-                        {activeSubtype.keyFeatures.map((feature) => (
-                          <li key={feature} className="flex gap-2 leading-snug">
-                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
                   </div>
-                </div>
+
+                  {activeSubtype.mechanism && (
+                    <div className="border-t border-rule pt-3 text-xs leading-relaxed text-ink-2 break-words">
+                      <span className="font-medium text-ink">Mechanism: </span>
+                      {activeSubtype.mechanism}
+                    </div>
+                  )}
+
+                  <div className="border-t border-rule pt-3">
+                    <div className="mb-2 text-xs font-medium text-muted">
+                      Key radiographic &amp; clinical features
+                    </div>
+                    <ul className="space-y-2 text-sm text-ink">
+                      {activeSubtype.keyFeatures.map((feature) => (
+                        <li
+                          key={feature}
+                          className="border-l border-rule-2 pl-3 leading-snug break-words"
+                        >
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </aside>
               </div>
             </div>
           )}

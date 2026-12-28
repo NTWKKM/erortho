@@ -58,9 +58,11 @@ export function App() {
     if (isDark) {
       root.classList.add('dark');
       root.setAttribute('data-theme', 'dark');
+      root.setAttribute('data-mode', 'dark');
     } else {
       root.classList.remove('dark');
       root.removeAttribute('data-theme');
+      root.setAttribute('data-mode', 'light');
     }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
@@ -124,7 +126,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200">
       <Header
         topics={FRACTURE_TOPICS}
         patientGroup={patientGroup}
@@ -133,7 +135,7 @@ export function App() {
         onSelectTopic={handleSelectFromSearch}
       />
 
-      <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-5 lg:py-6">
+      <main className="mx-auto max-w-[1440px] space-y-5 px-4 pt-3 pb-10 sm:px-6 lg:px-8">
         <TopicNavBar
           topics={FRACTURE_TOPICS}
           patientGroup={patientGroup}
@@ -144,7 +146,7 @@ export function App() {
           onSelectFracture={handleSelectFracture}
         />
 
-        <section>
+        <section className="min-w-0">
           {selectedTopic ? (
             appMode === 'quick' ? (
               <ERQuickView topic={selectedTopic} onOpenAtlas={handleOpenAtlasFromQuick} />
@@ -156,16 +158,14 @@ export function App() {
               />
             )
           ) : (
-            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                <Bone className="h-6 w-6" aria-hidden="true" />
+            <div className="ticks flex min-h-[320px] flex-col items-center justify-center rounded-card border border-rule bg-paper-2 p-8 text-center">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-control border border-rule bg-paper-3 text-accent">
+                <Bone className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                Atlas Data Loading
-              </h2>
-              <p className="mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-                No fracture topics are registered yet. Select a topic above to inspect its
-                classification, 3D anatomy, radiographic limits, and operative decision checker.
+              <h2 className="text-lg font-medium text-ink">Atlas data loading</h2>
+              <p className="mt-1.5 max-w-md text-sm text-ink-2">
+                Select a fracture topic above to inspect its classification, 3D anatomy,
+                radiographic limits, and operative triage checklist.
               </p>
             </div>
           )}

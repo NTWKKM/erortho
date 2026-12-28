@@ -42,27 +42,21 @@ const RENDER_MODES: { id: RenderMode; label: string }[] = [
 ];
 
 const TONE_CLASS: Record<string, string> = {
-  anatomy:
-    'border-slate-400/55 bg-white/90 text-slate-800 dark:border-slate-500/55 dark:bg-slate-900/88 dark:text-slate-100',
-  fracture:
-    'border-rose-500/60 bg-rose-50/94 text-rose-800 dark:border-rose-400/60 dark:bg-rose-950/90 dark:text-rose-200',
-  risk:
-    'border-amber-500/60 bg-amber-50/94 text-amber-900 dark:border-amber-400/60 dark:bg-amber-950/90 dark:text-amber-200',
-  physis:
-    'border-teal-500/60 bg-teal-50/94 text-teal-900 dark:border-teal-400/60 dark:bg-teal-950/90 dark:text-teal-200',
-  artery:
-    'border-red-500/60 bg-red-50/94 text-red-800 dark:border-red-400/60 dark:bg-red-950/92 dark:text-red-200',
-  nerve:
-    'border-amber-500/65 bg-amber-50/94 text-amber-900 dark:border-amber-400/65 dark:bg-amber-950/92 dark:text-amber-200',
+  anatomy: 'border-tone-anatomy/45 bg-tone-anatomy-bg text-tone-anatomy',
+  fracture: 'border-tone-fracture/55 bg-tone-fracture-bg text-tone-fracture',
+  risk: 'border-tone-risk/55 bg-tone-risk-bg text-tone-risk',
+  physis: 'border-tone-physis/55 bg-tone-physis-bg text-tone-physis',
+  artery: 'border-tone-artery/55 bg-tone-artery-bg text-tone-artery',
+  nerve: 'border-tone-nerve/55 bg-tone-nerve-bg text-tone-nerve',
 };
 
 const TONE_STROKE: Record<string, string> = {
-  anatomy: '#64748b',
-  fracture: '#e11d48',
-  risk: '#d97706',
-  physis: '#0d9488',
-  artery: '#dc2626',
-  nerve: '#d97706',
+  anatomy: 'var(--color-tone-anatomy)',
+  fracture: 'var(--color-tone-fracture)',
+  risk: 'var(--color-tone-risk)',
+  physis: 'var(--color-tone-physis)',
+  artery: 'var(--color-tone-artery)',
+  nerve: 'var(--color-tone-nerve)',
 };
 
 function relaxColumnY(
@@ -151,8 +145,8 @@ export function Fracture3DViewer({
 
           const padX = 8;
           const minY = 44;
-          const maxY = Math.max(minY + 20, h - 66);
-          const minGap = 21;
+          const maxY = Math.max(minY + 20, h - 72);
+          const minGap = 23;
 
           const leftCol: ProjectedLabel[] = [];
           const rightCol: ProjectedLabel[] = [];
@@ -298,8 +292,8 @@ export function Fracture3DViewer({
       data-camera-preset={cameraPreset}
       data-displacement={showFixation ? 0 : displacement}
       data-gap={showFixation ? 0 : fractureGap}
-      className={`relative flex flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-gradient-to-b from-[#d8e1ea] via-[#e2e8ef] to-[#cdd8e3] dark:border-[#243040] dark:from-[#0f1722] dark:via-[#0b1119] dark:to-[#070b11] ${
-        compact ? 'aspect-[4/3] min-h-[300px]' : 'aspect-[4/3] min-h-[360px]'
+      className={`relative flex flex-col overflow-hidden rounded-control border border-rule bg-gradient-to-b from-stage-from via-stage-via to-stage-to ${
+        compact ? 'aspect-[4/3] min-h-[290px]' : 'aspect-[4/3] min-h-[340px]'
       } ${className}`}
       aria-label={`Interactive 3D living anatomy model of ${subtypeName}`}
     >
@@ -311,23 +305,20 @@ export function Fracture3DViewer({
 
       {/* WebGL Fallback */}
       {webglError && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[var(--bg-surface-muted)] p-4 text-center">
-          <p className="text-xs font-semibold text-[var(--text-primary)]">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-paper-3 p-4 text-center">
+          <p className="text-xs font-medium text-ink">
             WebGL 3D view is unavailable on this browser/device.
           </p>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-muted">
             Switch to the X-ray tab to inspect the clinical radiograph for {subtypeName}.
           </p>
         </div>
       )}
 
-      {/* Projected 3D Callout Labels with Dashed Leader Lines */}
+      {/* Projected 3D Callout Labels with Hairline Leaders */}
       {showLabels && !webglError && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          <svg
-            className="absolute inset-0 h-full w-full"
-            aria-hidden="true"
-          >
+          <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
             {(liveLabels.length > 0 ? liveLabels : topicConfig.labels).map((lbl) => {
               const stroke = TONE_STROKE[lbl.tone] ?? TONE_STROKE.anatomy;
               return (
@@ -350,7 +341,7 @@ export function Fracture3DViewer({
                     }}
                     r="2.4"
                     fill={stroke}
-                    stroke="#ffffff"
+                    stroke="var(--color-paper-2)"
                     strokeWidth="0.9"
                     style={{ opacity: 0, transition: 'opacity 150ms ease' }}
                   />
@@ -364,7 +355,7 @@ export function Fracture3DViewer({
               ref={(el) => {
                 labelElsRef.current[lbl.id] = el;
               }}
-              className={`absolute top-0 left-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none shadow-xs transition-opacity duration-150 ${
+              className={`absolute top-0 left-0 max-w-[116px] truncate whitespace-nowrap rounded-control border px-1.5 py-0.5 text-[10px] font-medium leading-none transition-opacity duration-150 ${
                 TONE_CLASS[lbl.tone] ?? TONE_CLASS.anatomy
               }`}
               style={{ opacity: 0 }}
@@ -378,16 +369,16 @@ export function Fracture3DViewer({
       {/* Top HUD Bar */}
       <div className="pointer-events-none relative z-20 flex flex-wrap items-start justify-between gap-1.5 p-2">
         {/* Camera Presets */}
-        <div className="pointer-events-auto inline-flex items-center rounded-lg border border-black/10 bg-white/92 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#0d141d]/92">
+        <div className="pointer-events-auto inline-flex items-center rounded-control border border-hud-border bg-hud-bg/95 p-0.5">
           {CAMERA_PRESETS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => handleCamera(p.id)}
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+              className={`whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
                 cameraPreset === p.id
-                  ? 'bg-[var(--accent-primary)] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-ink-2 hover:text-ink'
               }`}
             >
               {p.label}
@@ -398,7 +389,7 @@ export function Fracture3DViewer({
             onClick={handleReset}
             title="Reset camera & view"
             aria-label="Reset 3D view"
-            className="ml-0.5 rounded-md p-1 text-[var(--text-muted)] hover:bg-black/5 hover:text-[var(--text-primary)] dark:hover:bg-white/10"
+            className="ml-0.5 rounded-control p-1 text-muted transition-colors hover:bg-paper-3 hover:text-ink"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -406,16 +397,16 @@ export function Fracture3DViewer({
 
         {/* Render Mode + Labels + Expand */}
         <div className="pointer-events-auto flex items-center gap-1">
-          <div className="inline-flex items-center rounded-lg border border-black/10 bg-white/92 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#0d141d]/92">
+          <div className="inline-flex items-center rounded-control border border-hud-border bg-hud-bg/95 p-0.5">
             {RENDER_MODES.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setRenderMode(m.id)}
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                className={`whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
                   renderMode === m.id
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 {m.label}
@@ -429,10 +420,10 @@ export function Fracture3DViewer({
             aria-pressed={showLabels}
             title="Toggle 3D anatomy labels"
             aria-label="Toggle 3D anatomy labels"
-            className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border shadow-xs transition-colors ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-control border transition-colors ${
               showLabels
-                ? 'border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                : 'border-black/10 bg-white/92 text-[var(--text-muted)] dark:border-white/10 dark:bg-[#0d141d]/92'
+                ? 'border-accent/50 bg-accent-soft text-accent'
+                : 'border-hud-border bg-hud-bg/95 text-muted hover:text-ink'
             }`}
           >
             <Tag className="h-3 w-3" aria-hidden="true" />
@@ -444,7 +435,7 @@ export function Fracture3DViewer({
               onClick={onExpandFullscreen}
               title="Expand 3D viewer"
               aria-label="Expand 3D viewer"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/10 bg-white/92 text-[var(--text-secondary)] shadow-xs transition-colors hover:text-[var(--text-primary)] dark:border-white/10 dark:bg-[#0d141d]/92"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-control border border-hud-border bg-hud-bg/95 text-ink-2 transition-colors hover:border-accent hover:text-ink"
             >
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -453,11 +444,11 @@ export function Fracture3DViewer({
       </div>
 
       {/* Bottom Interactive Control Bar */}
-      <div className="pointer-events-auto relative z-20 mt-auto border-t border-black/10 bg-white/92 px-2.5 py-1.5 dark:border-white/10 dark:bg-[#0d141d]/94">
+      <div className="pointer-events-auto relative z-20 mt-auto border-t border-hud-border bg-hud-bg/95 px-2.5 py-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             {/* Clinical Displacement Axis (0-200%) */}
-            <label className="flex min-w-[118px] flex-1 items-center gap-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+            <label className="flex min-w-[116px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2">
               <span className="shrink-0">Displace</span>
               <input
                 type="range"
@@ -471,9 +462,9 @@ export function Fracture3DViewer({
                   setDisplacement(Number(e.target.value));
                 }}
                 aria-label="Fracture displacement percentage"
-                className="h-1 w-full min-w-[48px] max-w-[96px] accent-[var(--accent-primary)]"
+                className="h-1 w-full min-w-[46px] max-w-[96px] accent-accent"
               />
-              <span className="w-8 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="num w-8 shrink-0 text-[11px] text-muted">
                 {showFixation ? '0%' : `${displacement}%`}
               </span>
             </label>
@@ -481,7 +472,7 @@ export function Fracture3DViewer({
             {/* Fracture Gap / Split Separation Axis (0-100%) */}
             <label
               title="Pull bone fragments apart along the fracture plane to inspect the break line clearly"
-              className="flex min-w-[106px] flex-1 items-center gap-1.5 text-[10px] font-semibold text-[var(--text-secondary)]"
+              className="flex min-w-[104px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2"
             >
               <span className="shrink-0">Gap</span>
               <input
@@ -496,9 +487,9 @@ export function Fracture3DViewer({
                   setFractureGap(Number(e.target.value));
                 }}
                 aria-label="Fracture gap separation percentage"
-                className="h-1 w-full min-w-[44px] max-w-[88px] accent-rose-600 dark:accent-rose-400"
+                className="h-1 w-full min-w-[44px] max-w-[88px] accent-status-op"
               />
-              <span className="w-7 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="num w-7 shrink-0 text-[11px] text-muted">
                 {showFixation ? '0%' : `${fractureGap}%`}
               </span>
             </label>
@@ -508,53 +499,53 @@ export function Fracture3DViewer({
             type="button"
             onClick={() => setShowFixation((f) => !f)}
             aria-pressed={showFixation}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
               showFixation
-                ? 'border-[var(--status-nonop)]/45 bg-[var(--status-nonop-bg)] text-[var(--status-nonop)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]'
+                ? 'border-status-nonop/45 bg-status-nonop-bg text-status-nonop'
+                : 'border-rule bg-paper-2 text-ink-2 hover:border-accent hover:text-ink'
             }`}
           >
-            <Wrench className="h-3 w-3" aria-hidden="true" />
+            <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>
               {showFixation
                 ? fixationAvailable
-                  ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' Fix'
+                  ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' fix'
                   : 'Reduced'
-                : 'Reduce & Fix'}
+                : 'Reduce & fix'}
             </span>
           </button>
         </div>
 
-        {/* Micro legend */}
-        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9px] font-medium text-[var(--text-muted)]">
+        {/* Clean Legend */}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted">
           <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-fracture" aria-hidden="true" />
             Fx line
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-risk" aria-hidden="true" />
             Force
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-artery" aria-hidden="true" />
             Artery
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-yellow-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-nerve" aria-hidden="true" />
             Nerve
           </span>
           {(patientGroup === 'pediatric' || topicConfig.isPediatric) && (
-            <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+            <span className="inline-flex items-center gap-1 text-tone-physis">
+              <span className="h-1.5 w-1.5 rounded-full bg-tone-physis" aria-hidden="true" />
               Physis
             </span>
           )}
           {anatomySource === 'real' && (
             <span
-              className="ml-auto rounded bg-emerald-500/12 px-1.5 py-0.5 text-[8.5px] font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+              className="ml-auto text-[10px] text-muted"
               title="3D bone and arterial meshes adapted from BodyParts3D 4.0 (DBCLS) via ashemag/human-atlas under CC BY 4.0"
             >
-              BodyParts3D · CC-BY-4.0
+              BodyParts3D (CC BY 4.0)
             </span>
           )}
         </div>

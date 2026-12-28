@@ -1,0 +1,206 @@
+@theme static {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 1.95rem;
+  --text-display-s: 1.35rem;
+  --text-display: 1.625rem;
+  --text-section: 1.125rem;
+  --text-title: 0.9375rem;
+  --text-lead: 0.9375rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Vantage Dual-Mode Surface & Ink Palette (Light Daylight defaults; dark overrides below) */
+  --color-paper: oklch(97.2% 0.004 235);
+  --color-paper-2: oklch(99.2% 0.002 235);
+  --color-paper-3: oklch(94.4% 0.006 235);
+  --color-ink: oklch(18% 0.015 235);
+  --color-ink-2: oklch(34% 0.014 235);
+  --color-muted: oklch(49% 0.014 235);
+  --color-rule: oklch(87.5% 0.009 235);
+  --color-rule-2: oklch(76% 0.012 235);
+
+  /* Vantage Signal Accent (Chromatic Lime-Olive calibrated for >= 6.5:1 light / >= 13:1 dark) */
+  --color-accent: oklch(42% 0.115 130);
+  --color-accent-hi: oklch(36% 0.11 130);
+  --color-accent-ink: oklch(98.5% 0.004 130);
+  --color-accent-soft: oklch(94% 0.032 130);
+  --color-focus: oklch(42% 0.115 130);
+  --color-slot: oklch(94.4% 0.006 235);
+
+  /* Clinical Status Tokens */
+  --color-error: oklch(47% 0.175 24);
+  --color-success: oklch(43% 0.115 152);
+  --color-status-op: oklch(47% 0.175 24);
+  --color-status-op-bg: oklch(95.8% 0.024 24);
+  --color-status-relative: oklch(47% 0.13 70);
+  --color-status-relative-bg: oklch(96% 0.03 78);
+  --color-status-nonop: oklch(42% 0.115 152);
+  --color-status-nonop-bg: oklch(95.5% 0.025 152);
+  --color-status-alert: oklch(46% 0.18 25);
+  --color-status-alert-bg: oklch(96.4% 0.02 25);
+
+  /* Permanent PACS Radiograph Viewport Tokens */
+  --color-pacs-bg: oklch(11.5% 0.012 235);
+  --color-pacs-surface: oklch(15.5% 0.014 235);
+  --color-pacs-border: oklch(26% 0.016 235);
+  --color-pacs-ink: oklch(95% 0.006 230);
+  --color-pacs-muted: oklch(72% 0.012 230);
+  --color-pacs-scrim: oklch(10% 0.01 235);
+
+  /* 3D Anatomy Stage & HUD Tokens */
+  --color-stage-from: oklch(89.5% 0.012 235);
+  --color-stage-via: oklch(92.5% 0.01 235);
+  --color-stage-to: oklch(86.5% 0.014 235);
+  --color-hud-bg: oklch(98.5% 0.003 235);
+  --color-hud-border: oklch(82% 0.012 235);
+
+  /* 3D Callout & Legend Clinical Semantic Tones */
+  --color-tone-anatomy: oklch(34% 0.014 235);
+  --color-tone-anatomy-bg: oklch(98% 0.004 235);
+  --color-tone-fracture: oklch(47% 0.175 24);
+  --color-tone-fracture-bg: oklch(96.5% 0.024 24);
+  --color-tone-risk: oklch(48% 0.13 70);
+  --color-tone-risk-bg: oklch(96.5% 0.03 78);
+  --color-tone-physis: oklch(42% 0.105 186);
+  --color-tone-physis-bg: oklch(95.5% 0.026 186);
+  --color-tone-artery: oklch(46% 0.185 26);
+  --color-tone-artery-bg: oklch(96.5% 0.026 26);
+  --color-tone-nerve: oklch(47% 0.13 78);
+  --color-tone-nerve-bg: oklch(96.5% 0.032 82);
+
+  /* Source Attribution Tones */
+  --color-src-ob: oklch(43% 0.11 235);
+  --color-src-wiki: oklch(42% 0.115 152);
+  --color-src-rad: oklch(47% 0.13 70);
+
+  /* Typography & Geometry */
+  --font-display: "Geologica", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Geologica", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --radius-card: 4px;
+  --radius-control: 4px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --tracking-display: -0.03em;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-long: 380ms;
+
+  --container: 1440px;
+  --gutter: 24px;
+  --gap-columns: 24px;
+  --rule-hair: 1px;
+  --tick: 10px;
+  --display-weight: 400;
+  --body-weight: 400;
+
+  /* Backward-compatible semantic aliases */
+  --bg-canvas: var(--color-paper);
+  --bg-surface: var(--color-paper-2);
+  --bg-surface-muted: var(--color-paper-3);
+  --bg-elevated: var(--color-paper-2);
+  --text-primary: var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-muted: var(--color-muted);
+  --border-subtle: var(--color-rule);
+  --border-strong: var(--color-rule-2);
+  --accent-primary: var(--color-accent);
+  --accent-primary-hover: var(--color-accent-hi);
+  --accent-soft: var(--color-accent-soft);
+  --status-nonop: var(--color-status-nonop);
+  --status-nonop-bg: var(--color-status-nonop-bg);
+  --status-relative: var(--color-status-relative);
+  --status-relative-bg: var(--color-status-relative-bg);
+  --status-op: var(--color-status-op);
+  --status-op-bg: var(--color-status-op-bg);
+  --status-alert: var(--color-status-alert);
+  --status-alert-bg: var(--color-status-alert-bg);
+}
+
+.dark,
+[data-theme="dark"],
+[data-mode="dark"] {
+  color-scheme: dark;
+
+  /* Vantage Native PACS Dark Mode */
+  --color-paper: oklch(13.5% 0.012 235);
+  --color-paper-2: oklch(17% 0.014 235);
+  --color-paper-3: oklch(21% 0.016 235);
+  --color-ink: oklch(95% 0.006 230);
+  --color-ink-2: oklch(82% 0.012 230);
+  --color-muted: oklch(66% 0.016 230);
+  --color-rule: oklch(27% 0.014 235);
+  --color-rule-2: oklch(35% 0.016 235);
+
+  --color-accent: oklch(89% 0.19 126);
+  --color-accent-hi: oklch(93% 0.17 126);
+  --color-accent-ink: oklch(18% 0.04 126);
+  --color-accent-soft: oklch(23% 0.036 126);
+  --color-focus: oklch(89% 0.19 126);
+  --color-slot: oklch(21% 0.016 235);
+
+  --color-error: oklch(73% 0.16 24);
+  --color-success: oklch(76% 0.13 152);
+  --color-status-op: oklch(74% 0.165 24);
+  --color-status-op-bg: oklch(21.5% 0.045 24);
+  --color-status-relative: oklch(79% 0.135 76);
+  --color-status-relative-bg: oklch(22% 0.04 74);
+  --color-status-nonop: oklch(76% 0.13 152);
+  --color-status-nonop-bg: oklch(20.5% 0.038 152);
+  --color-status-alert: oklch(75% 0.165 25);
+  --color-status-alert-bg: oklch(20.5% 0.042 25);
+
+  --color-stage-from: oklch(17.5% 0.015 235);
+  --color-stage-via: oklch(14.5% 0.013 235);
+  --color-stage-to: oklch(11.5% 0.011 235);
+  --color-hud-bg: oklch(16% 0.014 235);
+  --color-hud-border: oklch(31% 0.016 235);
+
+  --color-tone-anatomy: oklch(92% 0.008 230);
+  --color-tone-anatomy-bg: oklch(18% 0.014 235);
+  --color-tone-fracture: oklch(78% 0.15 24);
+  --color-tone-fracture-bg: oklch(21% 0.05 24);
+  --color-tone-risk: oklch(82% 0.13 76);
+  --color-tone-risk-bg: oklch(22% 0.045 74);
+  --color-tone-physis: oklch(78% 0.11 186);
+  --color-tone-physis-bg: oklch(21% 0.04 186);
+  --color-tone-artery: oklch(78% 0.16 26);
+  --color-tone-artery-bg: oklch(21% 0.05 26);
+  --color-tone-nerve: oklch(83% 0.135 82);
+  --color-tone-nerve-bg: oklch(22% 0.045 80);
+
+  --color-src-ob: oklch(78% 0.1 235);
+  --color-src-wiki: oklch(76% 0.13 152);
+  --color-src-rad: oklch(80% 0.135 76);
+
+  --display-weight: 300;
+  --body-weight: 350;
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 16px;
+    --gap-columns: 16px;
+  }
+}
