@@ -154,7 +154,7 @@ export function OpenFractureModal({
       aria-modal="true"
       aria-labelledby="open-fx-modal-title"
       data-testid="open-fracture-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-pacs-bg/75 p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -212,7 +212,7 @@ export function OpenFractureModal({
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Compare I–IIIC</span>
+                <span>Compare I to IIIC</span>
               </button>
             </div>
 
@@ -246,7 +246,7 @@ export function OpenFractureModal({
               {/* LEFT COLUMN: Interactive Clinical Parameters */}
               <div className="space-y-5 lg:col-span-5">
                 {/* 1. Gustilo-Anderson Grade */}
-                <section className="space-y-2.5 rounded-card border border-rule bg-paper-2 p-4">
+                <section className="space-y-2.5 border-t border-rule pt-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-sm font-medium text-ink">1. Gustilo-Anderson Grade</h3>
                     <span className="text-xs text-muted">Finalized at OR debridement</span>
@@ -302,7 +302,7 @@ export function OpenFractureModal({
                 </section>
 
                 {/* 2. Patient Cohort & Weight */}
-                <section className="space-y-3 rounded-card border border-rule bg-paper-2 p-4">
+                <section className="space-y-3 border-t border-rule pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-medium text-ink">2. Patient &amp; Weight</h3>
                     <div
@@ -392,7 +392,7 @@ export function OpenFractureModal({
                 </section>
 
                 {/* 3. Modifiers & Contamination */}
-                <section className="space-y-3 rounded-card border border-rule bg-paper-2 p-4">
+                <section className="space-y-3 border-t border-rule pt-3">
                   <h3 className="text-sm font-medium text-ink">
                     3. Allergy, MRSA &amp; Contamination
                   </h3>
@@ -465,7 +465,7 @@ export function OpenFractureModal({
                 </section>
 
                 {/* 4. Tetanus Immunization History */}
-                <section className="space-y-2.5 rounded-card border border-rule bg-paper-2 p-4">
+                <section className="space-y-2.5 border-t border-rule pt-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-sm font-medium text-ink">4. Tetanus History</h3>
                     <span className="text-xs text-muted">Tetanus-prone wound (5-yr rule)</span>
@@ -497,7 +497,7 @@ export function OpenFractureModal({
               <div className="space-y-4 lg:col-span-7">
                 {/* Key Clinical Metrics Strip */}
                 <div className="grid gap-2.5 sm:grid-cols-3">
-                  <div className="rounded-card border border-status-op/40 bg-status-op-bg px-3.5 py-2.5">
+                  <div className="border-l-2 border-status-op bg-paper-2 px-3.5 py-2.5">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-status-op">
                       <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>First IV Abx target</span>
@@ -507,7 +507,7 @@ export function OpenFractureModal({
                     </div>
                   </div>
 
-                  <div className="rounded-card border border-rule bg-paper-2 px-3.5 py-2.5">
+                  <div className="border-l-2 border-rule-2 bg-paper-2 px-3.5 py-2.5">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
                       <Droplets className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                       <span>OR normal saline</span>
@@ -517,7 +517,7 @@ export function OpenFractureModal({
                     </div>
                   </div>
 
-                  <div className="rounded-card border border-rule bg-paper-2 px-3.5 py-2.5">
+                  <div className="border-l-2 border-rule-2 bg-paper-2 px-3.5 py-2.5">
                     <div className="text-[11px] font-medium text-muted">Abx duration</div>
                     <div className="mt-0.5 text-xs font-semibold leading-snug text-ink">
                       {plan.duration}
@@ -529,7 +529,7 @@ export function OpenFractureModal({
                 {plan.autoUpgradeReason && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-card border border-status-relative/50 bg-status-relative-bg px-4 py-3 text-xs leading-relaxed text-ink"
+                    className="flex items-start gap-2.5 border-l-2 border-status-relative bg-paper-2 px-4 py-3 text-xs leading-relaxed text-ink"
                   >
                     <AlertTriangle
                       className="mt-0.5 h-4 w-4 shrink-0 text-status-relative"
@@ -547,7 +547,7 @@ export function OpenFractureModal({
                 {plan.vascularStatAlert && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-card border border-status-op/50 bg-status-op-bg px-4 py-3 text-xs leading-relaxed text-ink"
+                    className="flex items-start gap-2.5 border-l-2 border-status-op bg-paper-2 px-4 py-3 text-xs leading-relaxed text-ink"
                   >
                     <AlertOctagon
                       className="mt-0.5 h-4 w-4 shrink-0 text-status-op"
@@ -567,18 +567,18 @@ export function OpenFractureModal({
                 {/* IV Antibiotic Regimen Card */}
                 <section
                   data-testid="open-fx-regimen"
-                  className="overflow-hidden rounded-card border border-rule bg-paper-2"
+                  className="overflow-hidden border-t border-rule bg-paper-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-ink">
-                        IV Antibiotic Regimen — {plan.gradeSpec.label}
+                      <h3 className="text-sm font-medium text-ink">
+                        IV Antibiotic Regimen: {plan.gradeSpec.label}
                       </h3>
                       <p className="num text-xs text-muted">
-                        {patientGroup === 'adult' ? 'Adult' : 'Pediatric'} · {plan.clampedWeightKg}{' '}
+                        {patientGroup === 'adult' ? 'Adult' : 'Pediatric'} / {plan.clampedWeightKg}{' '}
                         kg
-                        {severeBetaLactamAllergy ? ' · Severe beta-lactam allergy' : ''}
-                        {mrsaRisk ? ' · MRSA coverage' : ''}
+                        {severeBetaLactamAllergy ? ' / Severe beta-lactam allergy' : ''}
+                        {mrsaRisk ? ' / MRSA coverage' : ''}
                       </p>
                     </div>
                     <span
@@ -611,7 +611,7 @@ export function OpenFractureModal({
                     ))}
 
                     {plan.adjunctRegimen.length > 0 && (
-                      <div className="bg-paper-3/45 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <div className="bg-paper-3/45 px-4 py-2 text-[11px] font-medium text-muted">
                         Contamination Adjuncts ({CONTAMINATION_META[contamination].label})
                       </div>
                     )}
@@ -647,7 +647,7 @@ export function OpenFractureModal({
                 {/* Tetanus Prophylaxis Card */}
                 <section
                   data-testid="open-fx-tetanus"
-                  className="rounded-card border border-rule bg-paper-2 p-4"
+                  className="border-t border-rule pt-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -693,7 +693,7 @@ export function OpenFractureModal({
                 </section>
 
                 {/* ER Bedside Protocol & Teaching Pearls */}
-                <section className="rounded-card border border-rule bg-paper-2 p-4">
+                <section className="border-t border-rule pt-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-semibold text-ink">
                       ER Bedside Protocol &amp; Disposition
@@ -730,12 +730,12 @@ export function OpenFractureModal({
               </div>
             </div>
           ) : (
-            /* COMPARE GRADES (I–IIIC) TEACHING MATRIX */
+            /* COMPARE GRADES (I to IIIC) TEACHING MATRIX */
             <div className="space-y-5" data-testid="open-fx-compare-table">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 className="text-base font-semibold text-ink">
-                    Gustilo-Anderson Classification Comparison (Types I–IIIC)
+                    Gustilo-Anderson Classification Comparison (Types I to IIIC)
                   </h3>
                   <p className="text-xs text-muted">
                     Select any grade row to open its weight-based dosing calculator in the Regimen
@@ -747,10 +747,10 @@ export function OpenFractureModal({
                 </span>
               </div>
 
-              <div className="overflow-x-auto rounded-card border border-rule bg-paper-2">
+              <div className="overflow-x-auto border-t border-rule bg-paper-2">
                 <table className="w-full min-w-[780px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-rule bg-paper-3/65 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <tr className="border-b border-rule bg-paper-3/65 text-[11px] font-medium text-muted">
                       <th className="px-3.5 py-2.5">Grade</th>
                       <th className="px-3.5 py-2.5">Wound &amp; Energy</th>
                       <th className="px-3.5 py-2.5">Soft Tissue &amp; Contamination</th>
@@ -815,7 +815,7 @@ export function OpenFractureModal({
 
               {/* Bottom 2-column Teaching Reference Strips */}
               <div className="grid gap-4 lg:grid-cols-2">
-                <section className="rounded-card border border-rule bg-paper-2 p-4">
+                <section className="border-t border-rule pt-3">
                   <h4 className="text-sm font-semibold text-ink">
                     CDC Tetanus Prophylaxis — Open Fracture (Tetanus-Prone)
                   </h4>
@@ -847,7 +847,7 @@ export function OpenFractureModal({
                   </div>
                 </section>
 
-                <section className="rounded-card border border-rule bg-paper-2 p-4">
+                <section className="border-t border-rule pt-3">
                   <h4 className="text-sm font-semibold text-ink">
                     Special Contamination Pathogens &amp; Coverage
                   </h4>

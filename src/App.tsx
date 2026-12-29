@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bone } from 'lucide-react';
-import type { AppViewMode, FractureId, PatientGroup } from './types/fracture';
+import type { FractureId, PatientGroup } from './types/fracture';
 import { FRACTURE_TOPICS, getFractureById } from './data';
 import { Header } from './components/Header';
-import { TopicNavBar } from './components/TopicNavBar';
-import { DetailPanel, type SectionTab } from './components/DetailPanel';
-import { ERQuickView, type AtlasJumpTab } from './components/ERQuickView';
+import { DetailPanel } from './components/DetailPanel';
 import { OpenFractureModal } from './components/OpenFractureModal';
-import { MODE_STORAGE_KEY, resolveInitialAppMode } from './utils/viewMode';
 
 const THEME_STORAGE_KEY = 'erortho-theme';
 
@@ -23,31 +20,9 @@ function getInitialDark(): boolean {
   return false;
 }
 
-function getInitialAppMode(): AppViewMode {
-  if (typeof window === 'undefined') return 'atlas';
-  let queryMode: string | null = null;
-  let savedMode: string | null = null;
-  try {
-    queryMode = new URLSearchParams(window.location.search).get('mode');
-  } catch {
-    // Ignore URL parsing errors
-  }
-  try {
-    savedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors
-  }
-  return resolveInitialAppMode(window.innerWidth, queryMode, savedMode);
-}
-
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(getInitialDark);
   const [isOpenFxModalOpen, setIsOpenFxModalOpen] = useState<boolean>(false);
-  const [appMode, setAppMode] = useState<AppViewMode>(getInitialAppMode);
-  const [requestedAtlasTab, setRequestedAtlasTab] = useState<{
-    tab: SectionTab;
-    nonce: number;
-  } | null>(null);
   const [patientGroup, setPatientGroup] = useState<PatientGroup>('adult');
   const [selectedId, setSelectedId] = useState<FractureId>(() => {
     const preferred = getFractureById('adult-distal-radius');
@@ -84,31 +59,12 @@ export function App() {
     return groupTopics[0] ?? FRACTURE_TOPICS[0];
   }, [selectedId, groupTopics]);
 
-  function handleChangeAppMode(nextMode: AppViewMode) {
-    setAppMode(nextMode);
-    try {
-      window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
-    } catch {
-      // Ignore storage access errors
-    }
-  }
-
-  function handleOpenAtlasFromQuick(tab: AtlasJumpTab = 'types') {
-    setRequestedAtlasTab((prev) => ({ tab, nonce: (prev?.nonce ?? 0) + 1 }));
-    handleChangeAppMode('atlas');
-  }
-
   function handleSelectFracture(id: FractureId) {
     setSelectedId(id);
     const topic = getFractureById(id);
     if (topic && topic.patientGroup !== patientGroup) {
       setPatientGroup(topic.patientGroup);
     }
-  }
-
-  function handleSelectFromSearch(id: FractureId, group: PatientGroup) {
-    setPatientGroup(group);
-    setSelectedId(id);
   }
 
   function handleChangePatientGroup(nextGroup: PatientGroup) {
@@ -132,43 +88,24 @@ export function App() {
       <Header
         topics={FRACTURE_TOPICS}
         patientGroup={patientGroup}
+        selectedId={selectedTopic?.id ?? selectedId}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onOpenOpenFxGuide={() => setIsOpenFxModalOpen(true)}
-        onSelectTopic={handleSelectFromSearch}
+        onChangePatientGroup={handleChangePatientGroup}
+        onSelectFracture={handleSelectFracture}
       />
 
-      <main className="mx-auto max-w-[1440px] space-y-5 px-4 pt-3 pb-10 sm:px-6 lg:px-8">
-        <TopicNavBar
-          topics={FRACTURE_TOPICS}
-          patientGroup={patientGroup}
-          selectedId={selectedTopic?.id ?? selectedId}
-          appMode={appMode}
-          onChangeAppMode={handleChangeAppMode}
-          onChangePatientGroup={handleChangePatientGroup}
-          onSelectFracture={handleSelectFracture}
-        />
-
+      <main className="mx-auto max-w-[1440px] px-4 pt-4 pb-10 sm:px-6 lg:px-8">
         <section className="min-w-0">
           {selectedTopic ? (
-            appMode === 'quick' ? (
-              <ERQuickView topic={selectedTopic} onOpenAtlas={handleOpenAtlasFromQuick} />
-            ) : (
-              <DetailPanel
-                topic={selectedTopic}
-                isDark={isDark}
-                requestedTab={requestedAtlasTab}
-              />
-            )
+            <DetailPanel topic={selectedTopic} isDark={isDark} />
           ) : (
-            <div className="ticks flex min-h-[320px] flex-col items-center justify-center rounded-card border border-rule bg-paper-2 p-8 text-center">
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-control border border-rule bg-paper-3 text-accent">
-                <Bone className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-lg font-medium text-ink">Atlas data loading</h2>
+            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-card border border-rule bg-paper-2 p-8 text-center">
+              <Bone className="mb-3 h-5 w-5 text-muted" aria-hidden="true" />
+              <h2 className="text-lg font-medium text-ink">Select a fracture topic</h2>
               <p className="mt-1.5 max-w-md text-sm text-ink-2">
-                Select a fracture topic above to inspect its classification, 3D anatomy,
-                radiographic limits, and operative triage checklist.
+                Use the topic picker above to open classification, 3D anatomy, imaging limits, and management.
               </p>
             </div>
           )}

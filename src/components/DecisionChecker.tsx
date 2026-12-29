@@ -16,23 +16,20 @@ interface DecisionCheckerProps {
 
 const CATEGORY_META: Record<
   DecisionCriterion['category'],
-  { title: string; subtitle: string; countClass: string; accent: string }
+  { title: string; countClass: string; accent: string }
 > = {
   'absolute-op': {
-    title: 'Absolute operative triggers',
-    subtitle: 'Any single positive item strongly favors urgent or definitive surgical management.',
+    title: 'Absolute operative',
     countClass: 'text-status-op',
     accent: 'accent-status-op',
   },
   'relative-op': {
-    title: 'Relative operative factors',
-    subtitle: 'Weigh against patient baseline function, activity demands, and comorbidities.',
+    title: 'Relative operative',
     countClass: 'text-status-relative',
     accent: 'accent-status-relative',
   },
   'non-op-favored': {
-    title: 'Non-operative / stable features',
-    subtitle: 'Findings supportive of closed immobilization and close radiographic follow-up.',
+    title: 'Non-operative favored',
     countClass: 'text-status-nonop',
     accent: 'accent-status-nonop',
   },
@@ -40,6 +37,7 @@ const CATEGORY_META: Record<
 
 export function DecisionChecker({ fractureId, criteria }: DecisionCheckerProps) {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+  const [showRationale, setShowRationale] = useState(false);
 
   useEffect(() => {
     setCheckedIds(new Set());
@@ -82,93 +80,98 @@ export function DecisionChecker({ fractureId, criteria }: DecisionCheckerProps) 
   const bannerStyle =
     evaluation.recommendation === 'operative'
       ? {
-          container: 'border-status-op/40 bg-status-op-bg',
-          icon: <ShieldAlert className="h-5 w-5 shrink-0 text-status-op" aria-hidden="true" />,
+          border: 'border-l-status-op',
+          icon: <ShieldAlert className="h-4 w-4 shrink-0 text-status-op" aria-hidden="true" />,
           text: 'text-status-op',
         }
       : evaluation.recommendation === 'relative-op'
         ? {
-            container: 'border-status-relative/40 bg-status-relative-bg',
+            border: 'border-l-status-relative',
             icon: (
-              <AlertTriangle className="h-5 w-5 shrink-0 text-status-relative" aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-status-relative" aria-hidden="true" />
             ),
             text: 'text-status-relative',
           }
         : evaluation.recommendation === 'non-operative'
           ? {
-              container: 'border-status-nonop/40 bg-status-nonop-bg',
+              border: 'border-l-status-nonop',
               icon: (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-status-nonop" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-status-nonop" aria-hidden="true" />
               ),
               text: 'text-status-nonop',
             }
           : {
-              container: 'border-rule bg-paper-2',
-              icon: <HelpCircle className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />,
+              border: 'border-l-rule-2',
+              icon: <HelpCircle className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />,
               text: 'text-ink',
             };
 
   return (
-    <div className="space-y-5">
-      {/* Live Recommendation Strip */}
+    <div className="space-y-4">
+      {/* Compact Single-line Live Verdict Strip */}
       <div
         role="status"
         aria-live="polite"
-        className={`flex flex-wrap items-start justify-between gap-4 rounded-card border p-4 transition-colors ${bannerStyle.container}`}
+        className={`flex flex-wrap items-center justify-between gap-3 border-y border-r border-l-2 border-rule bg-paper-2 px-3.5 py-2.5 ${bannerStyle.border}`}
       >
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="mt-0.5">{bannerStyle.icon}</div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h4 className={`text-sm font-medium ${bannerStyle.text}`}>{evaluation.headline}</h4>
-            <p className="max-w-[76ch] text-xs leading-relaxed text-ink-2">
-              {evaluation.summary}
-            </p>
-            {(evaluation.counts.absoluteOp > 0 ||
-              evaluation.counts.relativeOp > 0 ||
-              evaluation.counts.nonOpFavored > 0) && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs font-medium">
-                <span className="num text-status-op">
-                  Absolute op: {evaluation.counts.absoluteOp}
-                </span>
-                <span className="num text-status-relative">
-                  Relative op: {evaluation.counts.relativeOp}
-                </span>
-                <span className="num text-status-nonop">
-                  Non-op favored: {evaluation.counts.nonOpFavored}
-                </span>
-              </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h4 className={`text-sm font-medium ${bannerStyle.text}`}>{evaluation.headline}</h4>
+              {(evaluation.counts.absoluteOp > 0 ||
+                evaluation.counts.relativeOp > 0 ||
+                evaluation.counts.nonOpFavored > 0) && (
+                <div className="num flex flex-wrap items-center gap-x-3 text-xs font-medium">
+                  <span className="text-status-op">Abs {evaluation.counts.absoluteOp}</span>
+                  <span className="text-status-relative">Rel {evaluation.counts.relativeOp}</span>
+                  <span className="text-status-nonop">Non-op {evaluation.counts.nonOpFavored}</span>
+                </div>
+              )}
+            </div>
+            {showRationale && (
+              <p className="max-w-[76ch] text-xs leading-relaxed text-ink-2">
+                {evaluation.summary}
+              </p>
             )}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={reset}
-          disabled={checkedIds.size === 0}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-rule-2 bg-paper-2 px-3 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Reset</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowRationale((prev) => !prev)}
+            aria-pressed={showRationale}
+            className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-control border px-2.5 text-xs font-medium transition-colors ${
+              showRationale
+                ? 'border-accent/50 bg-accent-soft text-accent'
+                : 'border-rule bg-paper text-muted hover:text-ink'
+            }`}
+          >
+            {showRationale ? 'Hide rationale' : 'Rationale'}
+          </button>
+
+          <button
+            type="button"
+            onClick={reset}
+            disabled={checkedIds.size === 0}
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-rule bg-paper px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-rule-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
 
-      {/* Grouped Criteria Lists */}
-      <div className="space-y-5">
+      {/* Flat Hairline-Divided Criteria Groups */}
+      <div className="space-y-4">
         {grouped.map((group) => {
           const meta = CATEGORY_META[group.key];
           return (
-            <section
-              key={group.key}
-              className="overflow-hidden rounded-card border border-rule bg-paper-2"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <h5 className="text-sm font-medium text-ink">{meta.title}</h5>
-                  <p className="mt-0.5 text-xs text-muted">{meta.subtitle}</p>
-                </div>
-                <span className={`num shrink-0 whitespace-nowrap text-xs font-medium ${meta.countClass}`}>
-                  {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
-                </span>
+            <section key={group.key} className="border-t border-rule pt-3">
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <h5 className={`text-xs font-medium ${meta.countClass}`}>{meta.title}</h5>
+                <span className="num shrink-0 text-xs text-muted">{group.items.length}</span>
               </div>
 
               <div className="divide-y divide-rule">
@@ -177,23 +180,25 @@ export function DecisionChecker({ fractureId, criteria }: DecisionCheckerProps) 
                   return (
                     <label
                       key={criterion.id}
-                      className={`flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-paper-3/60 ${
-                        checked ? 'bg-accent-soft/60' : ''
+                      className={`flex cursor-pointer items-start gap-3 py-2.5 transition-colors hover:bg-paper-3/40 ${
+                        checked ? 'bg-accent-soft/45 px-2 -mx-2 rounded-control' : ''
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggle(criterion.id)}
-                        className={`mt-0.5 h-4 w-4 shrink-0 rounded-card border-rule-2 ${meta.accent}`}
+                        className={`mt-0.5 h-4 w-4 shrink-0 rounded border-rule-2 ${meta.accent}`}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-ink break-words">
+                        <span className="block text-sm text-ink break-words">
                           {criterion.label}
                         </span>
-                        <span className="mt-0.5 block text-xs leading-relaxed text-ink-2 break-words">
-                          {criterion.rationale}
-                        </span>
+                        {showRationale && (
+                          <span className="mt-0.5 block text-xs leading-relaxed text-ink-2 break-words">
+                            {criterion.rationale}
+                          </span>
+                        )}
                       </span>
                     </label>
                   );
@@ -205,8 +210,7 @@ export function DecisionChecker({ fractureId, criteria }: DecisionCheckerProps) 
       </div>
 
       <p className="text-xs text-muted">
-        Clinical decision support aid only: confirm all operative plans with the attending
-        orthopedic surgeon and institutional trauma protocols.
+        Decision aid only: confirm operative plans with attending orthopedics and local protocol.
       </p>
     </div>
   );

@@ -16,23 +16,23 @@
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Vantage Dual-Mode Surface & Ink Palette (Light Daylight defaults; dark overrides below) */
-  --color-paper: oklch(97.2% 0.004 235);
-  --color-paper-2: oklch(99.2% 0.002 235);
-  --color-paper-3: oklch(94.4% 0.006 235);
-  --color-ink: oklch(18% 0.015 235);
-  --color-ink-2: oklch(34% 0.014 235);
-  --color-muted: oklch(49% 0.014 235);
-  --color-rule: oklch(87.5% 0.009 235);
-  --color-rule-2: oklch(76% 0.012 235);
+  /* Swiss Monochrome Surface & Ink Palette (Light Daylight defaults; dark overrides below) */
+  --color-paper: oklch(98.5% 0.002 240);
+  --color-paper-2: oklch(100% 0 0);
+  --color-paper-3: oklch(95.8% 0.004 240);
+  --color-ink: oklch(16% 0.01 240);
+  --color-ink-2: oklch(38% 0.01 240);
+  --color-muted: oklch(54% 0.01 240);
+  --color-rule: oklch(90% 0.005 240);
+  --color-rule-2: oklch(82% 0.008 240);
 
-  /* Vantage Signal Accent (Chromatic Lime-Olive calibrated for >= 6.5:1 light / >= 13:1 dark) */
-  --color-accent: oklch(42% 0.115 130);
-  --color-accent-hi: oklch(36% 0.11 130);
-  --color-accent-ink: oklch(98.5% 0.004 130);
-  --color-accent-soft: oklch(94% 0.032 130);
-  --color-focus: oklch(42% 0.115 130);
-  --color-slot: oklch(94.4% 0.006 235);
+  /* Clinical Slate-Teal Accent */
+  --color-accent: oklch(40% 0.085 215);
+  --color-accent-hi: oklch(34% 0.085 215);
+  --color-accent-ink: oklch(99% 0.002 215);
+  --color-accent-soft: oklch(95% 0.018 215);
+  --color-focus: oklch(40% 0.085 215);
+  --color-slot: oklch(95.8% 0.004 240);
 
   /* Clinical Status Tokens */
   --color-error: oklch(47% 0.175 24);
@@ -83,8 +83,8 @@
   /* Typography & Geometry */
   --font-display: "Geologica", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-body: "Geologica", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --radius-card: 4px;
-  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-control: 6px;
   --radius-pill: 999px;
   --shadow-card: none;
   --tracking-display: -0.03em;
@@ -143,22 +143,22 @@
 [data-mode="dark"] {
   color-scheme: dark;
 
-  /* Vantage Native PACS Dark Mode */
-  --color-paper: oklch(13.5% 0.012 235);
-  --color-paper-2: oklch(17% 0.014 235);
-  --color-paper-3: oklch(21% 0.016 235);
+  /* Native PACS Dark Mode */
+  --color-paper: oklch(13% 0.01 240);
+  --color-paper-2: oklch(16.5% 0.012 240);
+  --color-paper-3: oklch(20.5% 0.014 240);
   --color-ink: oklch(95% 0.006 230);
   --color-ink-2: oklch(82% 0.012 230);
   --color-muted: oklch(66% 0.016 230);
-  --color-rule: oklch(27% 0.014 235);
-  --color-rule-2: oklch(35% 0.016 235);
+  --color-rule: oklch(25% 0.012 240);
+  --color-rule-2: oklch(33% 0.014 240);
 
-  --color-accent: oklch(89% 0.19 126);
-  --color-accent-hi: oklch(93% 0.17 126);
-  --color-accent-ink: oklch(18% 0.04 126);
-  --color-accent-soft: oklch(23% 0.036 126);
-  --color-focus: oklch(89% 0.19 126);
-  --color-slot: oklch(21% 0.016 235);
+  --color-accent: oklch(76% 0.095 205);
+  --color-accent-hi: oklch(82% 0.09 205);
+  --color-accent-ink: oklch(14% 0.02 215);
+  --color-accent-soft: oklch(21% 0.03 215);
+  --color-focus: oklch(76% 0.095 205);
+  --color-slot: oklch(20.5% 0.014 240);
 
   --color-error: oklch(73% 0.16 24);
   --color-success: oklch(76% 0.13 152);

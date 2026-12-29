@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Layers, Zap } from 'lucide-react';
-import type { AppViewMode, FractureId, FractureTopic, PatientGroup } from '../types/fracture';
+import { ChevronDown, Search, X } from 'lucide-react';
+import type { FractureId, FractureTopic, PatientGroup } from '../types/fracture';
 
 interface TopicNavBarProps {
   topics: FractureTopic[];
   patientGroup: PatientGroup;
   selectedId: FractureId;
-  appMode: AppViewMode;
-  onChangeAppMode: (mode: AppViewMode) => void;
   onChangePatientGroup: (group: PatientGroup) => void;
   onSelectFracture: (id: FractureId) => void;
 }
@@ -38,9 +36,9 @@ function getTopicBucket(topic: FractureTopic): Exclude<RegionFilter, 'all'> {
 
 const ADULT_FILTERS: { id: RegionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'upper', label: 'Upper extremity' },
+  { id: 'upper', label: 'Upper' },
   { id: 'spine-pelvis', label: 'Spine & pelvis' },
-  { id: 'lower', label: 'Lower extremity' },
+  { id: 'lower', label: 'Lower' },
 ];
 
 const PEDS_FILTERS: { id: RegionFilter; label: string }[] = [
@@ -54,13 +52,19 @@ export function TopicNavBar({
   topics,
   patientGroup,
   selectedId,
-  appMode,
-  onChangeAppMode,
   onChangePatientGroup,
   onSelectFracture,
 }: TopicNavBarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
-  const pillListRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const selectedTopic = useMemo(
+    () => topics.find((t) => t.id === selectedId) ?? topics[0],
+    [topics, selectedId],
+  );
 
   const counts = useMemo(() => {
     let adult = 0;
@@ -72,28 +76,63 @@ export function TopicNavBar({
     return { adult, pediatric };
   }, [topics]);
 
-  const groupTopics = useMemo(
-    () => topics.filter((t) => t.patientGroup === patientGroup),
-    [topics, patientGroup],
-  );
+  const trimmedQuery = query.trim().toLowerCase();
 
   const visibleTopics = useMemo(() => {
-    if (regionFilter === 'all') return groupTopics;
-    return groupTopics.filter((t) => getTopicBucket(t) === regionFilter);
-  }, [groupTopics, regionFilter]);
+    if (trimmedQuery) {
+      return topics.filter((topic) => {
+        if (
+          topic.name.toLowerCase().includes(trimmedQuery) ||
+          topic.region.toLowerCase().includes(trimmedQuery) ||
+          topic.classificationSystem.toLowerCase().includes(trimmedQuery) ||
+          topic.summary.toLowerCase().includes(trimmedQuery)
+        ) {
+          return true;
+        }
+        return topic.subtypes.some(
+          (sub) =>
+            sub.name.toLowerCase().includes(trimmedQuery) ||
+            sub.shortLabel.toLowerCase().includes(trimmedQuery) ||
+            sub.description.toLowerCase().includes(trimmedQuery),
+        );
+      });
+    }
+
+    const byGroup = topics.filter((t) => t.patientGroup === patientGroup);
+    if (regionFilter === 'all') return byGroup;
+    return byGroup.filter((t) => getTopicBucket(t) === regionFilter);
+  }, [topics, patientGroup, regionFilter, trimmedQuery]);
 
   const filters = patientGroup === 'adult' ? ADULT_FILTERS : PEDS_FILTERS;
 
-  // Keep the active fracture visible in the horizontal strip on mobile without scrolling the page
   useEffect(() => {
-    const container = pillListRef.current;
-    if (!container) return;
-    const activeEl = container.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!activeEl) return;
-    const targetLeft =
-      activeEl.offsetLeft - container.clientWidth / 2 + activeEl.clientWidth / 2;
-    container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
-  }, [selectedId, regionFilter, patientGroup]);
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsOpen((prev) => !prev);
+      } else if (event.key === 'Escape' && isOpen) {
+        event.preventDefault();
+        setIsOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = window.setTimeout(() => inputRef.current?.focus(), 0);
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
 
   function handleGroupSwitch(next: PatientGroup) {
     if (next === patientGroup) return;
@@ -101,138 +140,179 @@ export function TopicNavBar({
     onChangePatientGroup(next);
   }
 
+  function handlePick(topic: FractureTopic) {
+    onSelectFracture(topic.id);
+    setQuery('');
+    setIsOpen(false);
+  }
+
+  const displayName = selectedTopic
+    ? selectedTopic.name.replace(/ Fracture$/i, '')
+    : 'Select fracture';
+
   return (
-    <nav
-      aria-label="Fracture topic navigation"
-      className="space-y-2 border-b border-rule pb-3"
-    >
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Adult / Pediatric Segmented Control (calm surface active state) */}
-          <div
-            role="group"
-            aria-label="Patient group"
-            className="inline-flex rounded-control border border-rule bg-paper-2 p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => handleGroupSwitch('adult')}
-              aria-pressed={patientGroup === 'adult'}
-              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
-                patientGroup === 'adult'
-                  ? 'border border-rule-2 bg-paper-3 text-ink'
-                  : 'border border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              <span>Adult</span>
-              <span className="num text-[11px] text-muted">{counts.adult}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleGroupSwitch('pediatric')}
-              aria-pressed={patientGroup === 'pediatric'}
-              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
-                patientGroup === 'pediatric'
-                  ? 'border border-rule-2 bg-paper-3 text-ink'
-                  : 'border border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              <span className="sm:hidden">Peds</span>
-              <span className="hidden sm:inline">Pediatric</span>
-              <span className="num text-[11px] text-muted">{counts.pediatric}</span>
-            </button>
-          </div>
-
-          {/* ER Quick / Full Atlas Mode Switch (calm surface active state) */}
-          <div
-            role="group"
-            aria-label="Display mode"
-            className="inline-flex rounded-control border border-rule bg-paper-2 p-0.5"
-          >
-            <button
-              type="button"
-              data-testid="mode-toggle-quick"
-              onClick={() => onChangeAppMode('quick')}
-              aria-pressed={appMode === 'quick'}
-              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
-                appMode === 'quick'
-                  ? 'border border-rule-2 bg-paper-3 text-ink'
-                  : 'border border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              <Zap className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span className="sm:hidden">Quick</span>
-              <span className="hidden sm:inline">ER quick</span>
-            </button>
-            <button
-              type="button"
-              data-testid="mode-toggle-atlas"
-              onClick={() => onChangeAppMode('atlas')}
-              aria-pressed={appMode === 'atlas'}
-              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-xs font-medium transition-colors sm:px-3 ${
-                appMode === 'atlas'
-                  ? 'border border-rule-2 bg-paper-3 text-ink'
-                  : 'border border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span className="sm:hidden">Atlas</span>
-              <span className="hidden sm:inline">Full atlas</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Region Filter Tabs (clean unboxed underline tabs) */}
-        <div
-          role="group"
-          aria-label="Filter by anatomical region"
-          className="no-scrollbar flex flex-nowrap items-center gap-4 overflow-x-auto sm:flex-wrap sm:overflow-visible"
-        >
-          {filters.map((f) => {
-            const active = regionFilter === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setRegionFilter(f.id)}
-                aria-pressed={active}
-                className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? 'border-accent text-ink'
-                    : 'border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Fracture Topic Strip (single accent focal anchor for active topic) */}
-      <div
-        ref={pillListRef}
-        className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+    <div ref={containerRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        aria-label="Choose fracture topic"
+        className="inline-flex h-8 max-w-[min(56vw,340px)] items-center gap-2 rounded-control border border-rule bg-paper-2 px-2.5 text-sm text-ink transition-colors hover:border-rule-2"
       >
-        {visibleTopics.map((topic) => {
-          const active = topic.id === selectedId;
-          return (
-            <button
-              key={topic.id}
-              type="button"
-              onClick={() => onSelectFracture(topic.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-control border px-2.5 py-1 text-xs font-medium transition-colors ${
-                active
-                  ? 'border-accent bg-accent text-accent-ink'
-                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
-              }`}
-            >
-              {topic.name.replace(/ Fracture$/i, '')}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+        <span className="hidden shrink-0 text-xs text-muted sm:inline">
+          {selectedTopic?.patientGroup === 'pediatric' ? 'Peds' : 'Adult'}
+        </span>
+        <span className="min-w-0 truncate font-medium">{displayName}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+        <kbd className="hidden shrink-0 rounded border border-rule bg-paper px-1 text-[10px] text-muted sm:inline">
+          ⌘K
+        </kbd>
+      </button>
+
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-label="Fracture topic picker"
+          className="absolute left-0 top-full z-50 mt-2 w-[min(92vw,560px)] overflow-hidden rounded-card border border-rule-2 bg-paper-2"
+        >
+          {/* Search Input */}
+          <div className="relative flex items-center border-b border-rule px-3">
+            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search bone, eponym, or classification..."
+              aria-label="Search fractures"
+              className="h-10 w-full bg-transparent px-2.5 text-sm text-ink placeholder:text-muted focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="rounded-control p-1 text-muted transition-colors hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* Cohort & Region Filters (hidden during cross-cohort search) */}
+          {!trimmedQuery && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3 py-2">
+              <div
+                role="group"
+                aria-label="Patient group"
+                className="inline-flex items-center gap-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleGroupSwitch('adult')}
+                  aria-pressed={patientGroup === 'adult'}
+                  className={`inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium transition-colors ${
+                    patientGroup === 'adult'
+                      ? 'bg-accent-soft text-accent'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <span>Adult</span>
+                  <span className="num text-[11px]">{counts.adult}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGroupSwitch('pediatric')}
+                  aria-pressed={patientGroup === 'pediatric'}
+                  className={`inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium transition-colors ${
+                    patientGroup === 'pediatric'
+                      ? 'bg-accent-soft text-accent'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <span>Pediatric</span>
+                  <span className="num text-[11px]">{counts.pediatric}</span>
+                </button>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Filter by anatomical region"
+                className="flex items-center gap-3 text-xs"
+              >
+                {filters.map((f) => {
+                  const active = regionFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setRegionFilter(f.id)}
+                      aria-pressed={active}
+                      className={`whitespace-nowrap border-b pb-0.5 font-medium transition-colors ${
+                        active
+                          ? 'border-accent text-ink'
+                          : 'border-transparent text-muted hover:text-ink'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Scannable Topic List */}
+          <div className="max-h-[55vh] overflow-y-auto p-1.5">
+            {visibleTopics.length > 0 ? (
+              <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2" role="listbox">
+                {visibleTopics.map((topic) => {
+                  const active = topic.id === selectedId;
+                  return (
+                    <li key={topic.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => handlePick(topic)}
+                        className={`flex w-full items-baseline justify-between gap-2 rounded-control px-2.5 py-2 text-left transition-colors ${
+                          active
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-ink hover:bg-paper-3'
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {topic.name.replace(/ Fracture$/i, '')}
+                          </span>
+                          <span className="block truncate text-xs text-muted">
+                            {topic.region}
+                          </span>
+                        </span>
+                        {trimmedQuery && (
+                          <span className="shrink-0 text-[11px] text-muted">
+                            {topic.patientGroup === 'pediatric' ? 'Peds' : 'Adult'}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="px-3 py-6 text-center text-sm text-muted">
+                No topics match &ldquo;{query}&rdquo;.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

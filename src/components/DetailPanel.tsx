@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertOctagon,
   ChevronDown,
   ChevronUp,
-  ClipboardCheck,
   ExternalLink,
-  Layers,
-  ScanLine,
-  Stethoscope,
 } from 'lucide-react';
 import { getSubtypeXrays } from '../data/xrays';
 import type { FractureSubtype, FractureTopic } from '../types/fracture';
@@ -29,37 +26,53 @@ const DEFAULT_MGMT_META: Record<
   { label: string; className: string }
 > = {
   'non-operative': {
-    label: 'Default non-operative',
-    className: 'border-status-nonop/35 bg-status-nonop-bg text-status-nonop',
+    label: 'Non-op',
+    className: 'text-status-nonop',
   },
   operative: {
-    label: 'Default operative',
-    className: 'border-status-op/35 bg-status-op-bg text-status-op',
+    label: 'Operative',
+    className: 'text-status-op',
   },
   depends: {
     label: 'Case-dependent',
-    className: 'border-status-relative/35 bg-status-relative-bg text-status-relative',
+    className: 'text-status-relative',
   },
 };
 
-const TABS: { id: SectionTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
-  [
-    { id: 'types', label: 'Types, 3D & X-ray', icon: Layers },
-    { id: 'imaging', label: 'Imaging & limits', icon: ScanLine },
-    { id: 'decision', label: 'Decision checker', icon: ClipboardCheck },
-    { id: 'management', label: 'Management', icon: Stethoscope },
-  ];
+const COMPARTMENT_META: Record<
+  FractureTopic['redFlags']['compartmentRisk'],
+  { label: string; textClass: string }
+> = {
+  low: { label: 'Low', textClass: 'text-status-nonop' },
+  moderate: { label: 'Mod', textClass: 'text-status-relative' },
+  high: { label: 'High', textClass: 'text-status-op' },
+};
+
+const TABS: { id: SectionTab; label: string }[] = [
+  { id: 'types', label: 'Types' },
+  { id: 'imaging', label: 'Imaging' },
+  { id: 'decision', label: 'Decision' },
+  { id: 'management', label: 'Management' },
+];
 
 export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<SectionTab>(requestedTab?.tab ?? 'types');
   const [subtypeIndex, setSubtypeIndex] = useState(0);
-  const [showEpidemiology, setShowEpidemiology] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
+  const [showRedFlags, setShowRedFlags] = useState(false);
+  const [showKeyPoints, setShowKeyPoints] = useState(false);
 
   useEffect(() => {
     setSubtypeIndex(0);
     setActiveTab('types');
-    setShowEpidemiology(false);
+    setShowOverview(false);
+    setShowRedFlags(false);
+    setShowKeyPoints(false);
   }, [topic.id]);
+
+  useEffect(() => {
+    setShowKeyPoints(false);
+  }, [subtypeIndex]);
 
   useEffect(() => {
     if (requestedTab) {
@@ -69,33 +82,52 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
 
   const activeSubtype = topic.subtypes[subtypeIndex] ?? topic.subtypes[0];
   const mgmtMeta = activeSubtype ? DEFAULT_MGMT_META[activeSubtype.defaultManagement] : null;
+  const risk = COMPARTMENT_META[topic.redFlags.compartmentRisk];
 
   return (
-    <article className="space-y-3.5">
-      {/* Compact Clinical Masthead (deduplicated metadata, progressive epidemiology) */}
-      <header className="space-y-1.5 border-b border-rule pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="text-xl font-normal text-ink sm:text-2xl">{topic.name}</h2>
-              <span className="text-xs text-muted">
-                {topic.region} / {topic.patientGroup === 'adult' ? 'Adult' : 'Pediatric'}
-              </span>
-            </div>
-            <p className="max-w-[88ch] text-xs leading-relaxed text-ink-2 sm:text-sm">
-              {topic.summary}
-            </p>
+    <article className="space-y-3">
+      {/* Single-row Compact Masthead */}
+      <header className="border-b border-rule pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h2 className="text-xl font-normal text-ink sm:text-2xl">{topic.name}</h2>
+            <span className="text-xs text-muted">{topic.region}</span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setShowEpidemiology((prev) => !prev)}
-              aria-expanded={showEpidemiology}
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-rule bg-paper-2 px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-rule-2 hover:text-ink"
+              onClick={() => {
+                setShowRedFlags((prev) => !prev);
+                setShowOverview(false);
+              }}
+              aria-expanded={showRedFlags}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border px-2.5 text-xs font-medium transition-colors ${
+                showRedFlags
+                  ? 'border-rule-2 bg-paper-3 text-ink'
+                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
+              }`}
             >
-              <span>Epidemiology</span>
-              {showEpidemiology ? (
+              <AlertOctagon className={`h-3.5 w-3.5 shrink-0 ${risk.textClass}`} aria-hidden="true" />
+              <span>Red flags</span>
+              <span className={`text-[11px] ${risk.textClass}`}>{risk.label}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowOverview((prev) => !prev);
+                setShowRedFlags(false);
+              }}
+              aria-expanded={showOverview}
+              className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2.5 text-xs font-medium transition-colors ${
+                showOverview
+                  ? 'border-rule-2 bg-paper-3 text-ink'
+                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
+              }`}
+            >
+              <span>Overview</span>
+              {showOverview ? (
                 <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ) : (
                 <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -106,33 +138,46 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
               href={topic.orthobulletsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-rule-2 bg-paper-2 px-2.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control px-2 text-xs font-medium text-muted transition-colors hover:text-accent"
             >
               <span>Orthobullets</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </a>
           </div>
         </div>
+      </header>
 
-        {showEpidemiology && (
-          <p className="max-w-[88ch] border-t border-rule pt-2 text-xs leading-relaxed text-ink-2">
+      {/* Collapsible Red Flags Panel */}
+      {showRedFlags && <RedFlagsBanner redFlags={topic.redFlags} />}
+
+      {/* Collapsible Overview Panel */}
+      {showOverview && (
+        <section
+          aria-label="Topic overview"
+          className="space-y-2 border-b border-rule pb-3 text-sm leading-relaxed text-ink-2"
+        >
+          <p className="max-w-[88ch]">{topic.summary}</p>
+          <p className="max-w-[88ch] text-xs">
             <span className="font-medium text-ink">Epidemiology: </span>
             {topic.epidemiology}
           </p>
-        )}
-      </header>
+          {topic.quickAction?.splint && (
+            <p className="max-w-[88ch] text-xs">
+              <span className="font-medium text-ink">ER splint: </span>
+              {topic.quickAction.splint}
+            </p>
+          )}
+        </section>
+      )}
 
-      {/* Compact Collapsible ER Red Flags Strip */}
-      <RedFlagsBanner redFlags={topic.redFlags} />
-
-      {/* Section Tabs + Flat Content Stage */}
-      <div className="space-y-3.5">
+      {/* Minimal Hairline Section Tabs */}
+      <div className="space-y-3">
         <div
           role="tablist"
           aria-label="Fracture detail sections"
-          className="no-scrollbar flex overflow-x-auto border-b border-rule"
+          className="no-scrollbar flex gap-5 overflow-x-auto border-b border-rule"
         >
-          {TABS.map(({ id, label, icon: Icon }) => {
+          {TABS.map(({ id, label }) => {
             const isActive = activeTab === id;
             return (
               <button
@@ -141,14 +186,13 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(id)}
-                className={`-mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2 text-sm font-medium transition-colors ${
                   isActive
                     ? 'border-accent text-ink'
                     : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
+                {label}
               </button>
             );
           })}
@@ -157,17 +201,8 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
         <div className="min-w-0">
           {activeTab === 'types' && activeSubtype && (
             <div className="space-y-3">
-              {/* Compact Classification Header + Subtype Bar */}
+              {/* Single Row: Subtype Pills + Quiet Classification Label */}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <h3 className="min-w-0 break-words text-base font-medium text-ink">
-                    {topic.classificationSystem}
-                  </h3>
-                  <span className="num shrink-0 text-xs text-muted">
-                    {topic.subtypes.length} subtypes
-                  </span>
-                </div>
-
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fracture subtypes">
                   {topic.subtypes.map((sub, idx) => {
                     const selected = idx === subtypeIndex;
@@ -187,65 +222,79 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
                     );
                   })}
                 </div>
+
+                <span className="truncate text-xs text-muted">
+                  {topic.classificationSystem}
+                </span>
               </div>
 
-              {/* 3D Living Anatomy + X-ray + Subtype Dossier */}
-              <div className="grid items-start gap-6 xl:grid-cols-12">
-                <div className="min-w-0 xl:col-span-8">
-                  <XrayPanel
-                    fractureId={topic.id}
-                    subtypeId={activeSubtype.id}
-                    subtypeName={activeSubtype.name}
-                    diagramKey={activeSubtype.diagramKey}
-                    patientGroup={topic.patientGroup}
-                    isDark={isDark}
-                    xrays={getSubtypeXrays(activeSubtype.id)}
-                  />
-                </div>
+              {/* 100% Full-Width 3D & X-ray Stage */}
+              <XrayPanel
+                fractureId={topic.id}
+                subtypeId={activeSubtype.id}
+                subtypeName={activeSubtype.name}
+                diagramKey={activeSubtype.diagramKey}
+                patientGroup={topic.patientGroup}
+                isDark={isDark}
+                xrays={getSubtypeXrays(activeSubtype.id)}
+              />
 
-                <aside className="min-w-0 space-y-4 border-t border-rule pt-4 xl:col-span-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h4 className="min-w-0 flex-1 break-words text-base font-medium text-ink">
-                        {activeSubtype.name}
-                      </h4>
-                      {mgmtMeta && (
-                        <span
-                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-control border px-2 py-0.5 text-xs font-medium ${mgmtMeta.className}`}
-                        >
-                          {mgmtMeta.label}
-                        </span>
+              {/* Compact Collapsible Subtype Key Points Bar */}
+              <div className="border-t border-rule pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowKeyPoints((prev) => !prev)}
+                  aria-expanded={showKeyPoints}
+                  className="flex w-full items-center justify-between gap-3 text-left text-sm transition-colors hover:text-accent"
+                >
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <span className="min-w-0 break-words font-medium text-ink">
+                      {activeSubtype.name}
+                    </span>
+                    {mgmtMeta && (
+                      <span className={`shrink-0 text-xs font-medium ${mgmtMeta.className}`}>
+                        {mgmtMeta.label}
+                      </span>
+                    )}
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-muted">
+                    <span>{showKeyPoints ? 'Hide notes' : 'Key points'}</span>
+                    {showKeyPoints ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
+
+                {showKeyPoints && (
+                  <div className="mt-3 grid gap-5 border-t border-rule pt-3 md:grid-cols-2">
+                    <div className="min-w-0">
+                      <div className="mb-1.5 text-xs font-medium text-muted">
+                        Key features
+                      </div>
+                      <ul className="space-y-1.5 text-sm text-ink">
+                        {activeSubtype.keyFeatures.map((feature) => (
+                          <li key={feature} className="leading-snug break-words">
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="min-w-0 space-y-2 md:border-l md:border-rule md:pl-5">
+                      <p className="text-sm leading-relaxed text-ink-2 break-words">
+                        {activeSubtype.description}
+                      </p>
+                      {activeSubtype.mechanism && (
+                        <p className="text-xs leading-relaxed text-muted break-words">
+                          <span className="font-medium text-ink">Mechanism: </span>
+                          {activeSubtype.mechanism}
+                        </p>
                       )}
                     </div>
-
-                    <p className="text-sm leading-relaxed text-ink-2 break-words">
-                      {activeSubtype.description}
-                    </p>
                   </div>
-
-                  {activeSubtype.mechanism && (
-                    <div className="border-t border-rule pt-3 text-xs leading-relaxed text-ink-2 break-words">
-                      <span className="font-medium text-ink">Mechanism: </span>
-                      {activeSubtype.mechanism}
-                    </div>
-                  )}
-
-                  <div className="border-t border-rule pt-3">
-                    <div className="mb-2 text-xs font-medium text-muted">
-                      Key radiographic &amp; clinical features
-                    </div>
-                    <ul className="space-y-2 text-sm text-ink">
-                      {activeSubtype.keyFeatures.map((feature) => (
-                        <li
-                          key={feature}
-                          className="border-l border-rule-2 pl-3 leading-snug break-words"
-                        >
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </aside>
+                )}
               </div>
             </div>
           )}

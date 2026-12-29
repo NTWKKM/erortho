@@ -3,6 +3,7 @@ import {
   Maximize2,
   MoveUpRight,
   RotateCcw,
+  SlidersHorizontal,
   Tag,
   Wrench,
 } from 'lucide-react';
@@ -129,8 +130,9 @@ export function Fracture3DViewer({
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>(syncedCameraPreset ?? 'ap');
   const [displacement, setDisplacement] = useState<number>(DEFAULT_DISPLACEMENT);
   const [fractureGap, setFractureGap] = useState<number>(DEFAULT_FRACTURE_GAP);
-  const [showLabels, setShowLabels] = useState<boolean>(true);
-  const [showForces, setShowForces] = useState<boolean>(true);
+  const [showLabels, setShowLabels] = useState<boolean>(false);
+  const [showForces, setShowForces] = useState<boolean>(false);
+  const [showControls, setShowControls] = useState<boolean>(false);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
   const [anatomySource, setAnatomySource] = useState<'real' | 'procedural'>('procedural');
@@ -611,106 +613,126 @@ export function Fracture3DViewer({
         </div>
       </div>
 
-      {/* Bottom Interactive Control Bar */}
-      <div className="pointer-events-auto relative z-20 mt-auto border-t border-hud-border bg-hud-bg/95 px-2.5 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            {/* Clinical Displacement Axis (0-200%) */}
-            <label className="flex min-w-[116px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2">
-              <span className="shrink-0">Displace</span>
-              <input
-                type="range"
-                data-testid="displacement-slider"
-                min={0}
-                max={200}
-                step={5}
-                value={showFixation ? 0 : displacement}
-                onChange={(e) => {
-                  setShowFixation(false);
-                  setDisplacement(Number(e.target.value));
-                }}
-                aria-label="Fracture displacement percentage"
-                className="h-1 w-full min-w-[46px] max-w-[96px] accent-accent"
-              />
-              <span className="num w-8 shrink-0 text-[11px] text-muted">
-                {showFixation ? '0%' : `${displacement}%`}
-              </span>
-            </label>
+      {/* Bottom Interactive Control Bar (Clean Canvas by default) */}
+      <div className="pointer-events-auto relative z-20 mt-auto border-t border-hud-border bg-hud-bg/95 px-2.5 py-1.5">
+        {showControls && (
+          <div className="mb-1.5 space-y-1.5 border-b border-rule pb-1.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {/* Clinical Displacement Axis (0-200%) */}
+              <label className="flex min-w-[116px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2">
+                <span className="shrink-0">Displace</span>
+                <input
+                  type="range"
+                  data-testid="displacement-slider"
+                  min={0}
+                  max={200}
+                  step={5}
+                  value={showFixation ? 0 : displacement}
+                  onChange={(e) => {
+                    setShowFixation(false);
+                    setDisplacement(Number(e.target.value));
+                  }}
+                  aria-label="Fracture displacement percentage"
+                  className="h-1 w-full min-w-[46px] max-w-[110px] accent-accent"
+                />
+                <span className="num w-8 shrink-0 text-[11px] text-muted">
+                  {showFixation ? '0%' : `${displacement}%`}
+                </span>
+              </label>
 
-            {/* Fracture Gap / Split Separation Axis (0-100%) */}
-            <label
-              title="Pull bone fragments apart along the fracture plane to inspect the break line clearly"
-              className="flex min-w-[104px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2"
-            >
-              <span className="shrink-0">Gap</span>
-              <input
-                type="range"
-                data-testid="gap-slider"
-                min={0}
-                max={100}
-                step={5}
-                value={showFixation ? 0 : fractureGap}
-                onChange={(e) => {
-                  setShowFixation(false);
-                  setFractureGap(Number(e.target.value));
-                }}
-                aria-label="Fracture gap separation percentage"
-                className="h-1 w-full min-w-[44px] max-w-[88px] accent-status-op"
-              />
-              <span className="num w-7 shrink-0 text-[11px] text-muted">
-                {showFixation ? '0%' : `${fractureGap}%`}
+              {/* Fracture Gap / Split Separation Axis (0-100%) */}
+              <label
+                title="Pull bone fragments apart along the fracture plane to inspect the break line clearly"
+                className="flex min-w-[104px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2"
+              >
+                <span className="shrink-0">Gap</span>
+                <input
+                  type="range"
+                  data-testid="gap-slider"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={showFixation ? 0 : fractureGap}
+                  onChange={(e) => {
+                    setShowFixation(false);
+                    setFractureGap(Number(e.target.value));
+                  }}
+                  aria-label="Fracture gap separation percentage"
+                  className="h-1 w-full min-w-[44px] max-w-[96px] accent-status-op"
+                />
+                <span className="num w-7 shrink-0 text-[11px] text-muted">
+                  {showFixation ? '0%' : `${fractureGap}%`}
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-tone-fracture" aria-hidden="true" />
+                Fx line
               </span>
-            </label>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-tone-risk" aria-hidden="true" />
+                Force
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-tone-artery" aria-hidden="true" />
+                Artery
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-tone-nerve" aria-hidden="true" />
+                Nerve
+              </span>
+              {(patientGroup === 'pediatric' || topicConfig.isPediatric) && (
+                <span className="inline-flex items-center gap-1 text-tone-physis">
+                  <span className="h-1.5 w-1.5 rounded-full bg-tone-physis" aria-hidden="true" />
+                  Physis
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowControls((c) => !c)}
+              aria-expanded={showControls}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                showControls
+                  ? 'border-accent/50 bg-accent-soft text-accent'
+                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
+              }`}
+            >
+              <SlidersHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Adjust</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowFixation((f) => !f)}
+              aria-pressed={showFixation}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                showFixation
+                  ? 'border-status-nonop/45 bg-status-nonop-bg text-status-nonop'
+                  : 'border-rule bg-paper-2 text-ink-2 hover:border-accent hover:text-ink'
+              }`}
+            >
+              <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>
+                {showFixation
+                  ? fixationAvailable
+                    ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' fix'
+                    : 'Reduced'
+                  : 'Reduce & fix'}
+              </span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowFixation((f) => !f)}
-            aria-pressed={showFixation}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-              showFixation
-                ? 'border-status-nonop/45 bg-status-nonop-bg text-status-nonop'
-                : 'border-rule bg-paper-2 text-ink-2 hover:border-accent hover:text-ink'
-            }`}
-          >
-            <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>
-              {showFixation
-                ? fixationAvailable
-                  ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' fix'
-                  : 'Reduced'
-                : 'Reduce & fix'}
-            </span>
-          </button>
-        </div>
-
-        {/* Clean Legend */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-tone-fracture" aria-hidden="true" />
-            Fx line
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-tone-risk" aria-hidden="true" />
-            Force
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-tone-artery" aria-hidden="true" />
-            Artery
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-tone-nerve" aria-hidden="true" />
-            Nerve
-          </span>
-          {(patientGroup === 'pediatric' || topicConfig.isPediatric) && (
-            <span className="inline-flex items-center gap-1 text-tone-physis">
-              <span className="h-1.5 w-1.5 rounded-full bg-tone-physis" aria-hidden="true" />
-              Physis
-            </span>
-          )}
           {anatomySource === 'real' && (
             <span
-              className="ml-auto text-[10px] text-muted"
+              className="text-[10px] text-muted"
               title="3D bone and arterial meshes adapted from BodyParts3D 4.0 (DBCLS) via ashemag/human-atlas under CC BY 4.0"
             >
               BodyParts3D (CC BY 4.0)
