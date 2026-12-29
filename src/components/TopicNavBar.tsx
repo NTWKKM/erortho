@@ -165,7 +165,9 @@ export function TopicNavBar({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-label="Choose fracture topic"
-        className="inline-flex h-8 max-w-[min(52vw,420px)] items-center gap-2 rounded-control border border-rule bg-paper-2 px-2.5 text-sm text-ink transition-colors hover:border-rule-2"
+        className={`inline-flex h-8 max-w-[min(52vw,420px)] items-center gap-1.5 rounded-control px-2 text-sm text-ink transition-colors hover:bg-paper-3 ${
+          isOpen ? 'bg-paper-3' : ''
+        }`}
       >
         <span className="hidden shrink-0 text-xs text-muted sm:inline">
           {selectedTopic?.patientGroup === 'pediatric' ? 'Peds' : 'Adult'}

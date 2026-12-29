@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Swiss-Monochrome · redesign: full
- * nav: single 52px top bar with unified topic picker popover · signature: full-width 3D living anatomy and PACS radiograph compare stage · states: loading, empty, error, full · modes: light+dark
- * axes: light/grotesk-sans/slate-teal · posture: minimal · contrast: pass · v2.0.0 */
+ * nav: single 44px top bar with unified topic picker popover · signature: unified subtype/mode strip, full-width 3D living anatomy and PACS radiograph compare stage with 4-button HUD · states: loading, empty, error, full · modes: light+dark
+ * axes: light/grotesk-sans/slate-teal · posture: minimal · contrast: pass · v2.1.0 */
 /* Hallmark · pre-emit critique: P9 H9 E9 S9 R9 V9 · full progressive disclosure, single unified mode, zero corner ticks or nested cards */
 
 @import "tailwindcss";

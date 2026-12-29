@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Box,
   ChevronLeft,
@@ -26,6 +26,7 @@ interface XrayPanelProps {
   patientGroup: PatientGroup;
   isDark: boolean;
   xrays: XrayImage[];
+  headerLeft?: ReactNode;
 }
 
 function resolveAssetUrl(assetPath: string): string {
@@ -52,6 +53,7 @@ export function XrayPanel({
   patientGroup,
   isDark,
   xrays,
+  headerLeft,
 }: XrayPanelProps) {
   const hasXrays = xrays.length > 0;
   const [mode, setMode] = useState<ViewMode>(hasXrays ? 'compare' : '3d');
@@ -236,6 +238,10 @@ export function XrayPanel({
           hasXray={hasXrays}
           compact={fullscreen3dOpen ? false : compact}
           syncedCameraPreset={syncedCameraPreset}
+          syncView={mode === 'compare' && hasXrays ? syncView : undefined}
+          onToggleSyncView={
+            mode === 'compare' && hasXrays ? () => setSyncView((s) => !s) : undefined
+          }
           onExpandFullscreen={
             fullscreen3dOpen ? undefined : () => setFullscreen3dOpen(true)
           }
@@ -301,7 +307,7 @@ export function XrayPanel({
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
-              className="relative block h-full w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="relative block h-full w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               aria-label={`Expand radiograph: ${activeXray.alt}`}
             >
               <img
@@ -314,7 +320,7 @@ export function XrayPanel({
                   imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
                 }`}
               />
-              {activeXray.view && (
+              {xrays.length === 1 && activeXray.view && (
                 <span className="pointer-events-none absolute top-2 left-2 max-w-[75%] truncate rounded-control border border-pacs-border bg-pacs-scrim px-2 py-0.5 text-[11px] font-medium text-pacs-ink">
                   {activeXray.view}
                 </span>
@@ -325,53 +331,19 @@ export function XrayPanel({
               </span>
             </button>
           )}
-        </div>
-      </div>
-    );
-  };
 
-  return (
-    <div className="relative overflow-hidden rounded-card border border-rule bg-paper-2 p-2.5 sm:p-3">
-      {/* Compact Single Toolbar Row */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Imaging view mode"
-            className="inline-flex rounded-control border border-rule bg-paper p-0.5"
-          >
-            {modes.map(({ id, label, icon: Icon }) => {
-              const active = mode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setMode(id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-paper-2 text-ink'
-                      : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {hasXrays && xrays.length > 1 && mode !== '3d' && (
+          {xrays.length > 1 && mode !== '3d' && (
             <div
-              className="flex flex-wrap items-center gap-1"
               role="group"
               aria-label="Radiograph views"
+              className="absolute top-2 left-2 z-10 inline-flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-0.5 rounded-control border border-pacs-border bg-pacs-scrim p-0.5 backdrop-blur-sm"
             >
               {xrays.map((xray, idx) => {
                 const isSelected = idx === safeIndex;
                 const rawLabel = xray.view ? xray.view : `Film ${idx + 1}`;
-                const duplicateCount = xrays.filter((item) => (item.view || '') === (xray.view || '')).length;
+                const duplicateCount = xrays.filter(
+                  (item) => (item.view || '') === (xray.view || ''),
+                ).length;
                 const samePrior = xrays
                   .slice(0, idx)
                   .filter((item) => (item.view || '') === (xray.view || '')).length;
@@ -382,10 +354,11 @@ export function XrayPanel({
                     key={`${xray.src}-${idx}`}
                     type="button"
                     onClick={() => setActiveIndex(idx)}
-                    className={`max-w-full truncate whitespace-nowrap rounded-control border px-2 py-1 text-xs font-medium transition-colors ${
+                    aria-pressed={isSelected}
+                    className={`max-w-[140px] truncate whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       isSelected
-                        ? 'border-accent/50 bg-accent-soft text-accent'
-                        : 'border-rule bg-paper text-ink-2 hover:border-rule-2 hover:text-ink'
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-pacs-ink/85 hover:bg-pacs-surface hover:text-pacs-ink'
                     }`}
                   >
                     {label}
@@ -395,28 +368,49 @@ export function XrayPanel({
             </div>
           )}
         </div>
+      </div>
+    );
+  };
 
-        {mode === 'compare' && hasXrays && (
-          <button
-            type="button"
-            onClick={() => setSyncView((s) => !s)}
-            aria-pressed={syncView}
-            className={`shrink-0 whitespace-nowrap rounded-control border px-2 py-1 text-xs font-medium transition-colors ${
-              syncView
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-rule bg-paper text-muted hover:text-ink'
-            }`}
-          >
-            {syncView ? 'Synced' : 'Free 3D'}
-          </button>
-        )}
+  return (
+    <div className="space-y-2">
+      {/* Unified Compact Top Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">{headerLeft}</div>
+
+        <div
+          role="tablist"
+          aria-label="Imaging view mode"
+          className="inline-flex shrink-0 rounded-control border border-rule bg-paper-2 p-0.5"
+        >
+          {modes.map(({ id, label, icon: Icon }) => {
+            const active = mode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMode(id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  active
+                    ? 'bg-paper text-ink'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Viewport Stage — keep Fracture3DViewer at stable tree position across compare/3d switches */}
       <div
         className={
           mode === 'compare'
-            ? 'grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+            ? 'grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
             : 'block'
         }
       >
@@ -426,11 +420,11 @@ export function XrayPanel({
 
       {/* Single-line Caption & Source Attribution */}
       {mode !== '3d' && activeXray && (
-        <div className="mt-2 flex items-start justify-between gap-3 border-t border-rule pt-2 text-xs">
+        <div className="flex items-start justify-between gap-3 border-t border-rule pt-1.5 text-xs">
           <button
             type="button"
             onClick={() => setShowFullCaption((prev) => !prev)}
-            className={`min-w-0 flex-1 text-left text-ink-2 transition-colors hover:text-ink ${
+            className={`min-w-0 flex-1 text-left text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               showFullCaption ? 'leading-relaxed break-words' : 'truncate'
             }`}
             title={showFullCaption ? 'Collapse caption' : 'Expand full caption'}
@@ -441,7 +435,7 @@ export function XrayPanel({
             href={activeXray.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium hover:underline ${getSourceTextClass(activeXray.source)}`}
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getSourceTextClass(activeXray.source)}`}
           >
             <span>{activeXray.source}</span>
             <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />

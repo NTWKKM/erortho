@@ -91,23 +91,24 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 - **Rationale:**
   - Keeps **zero new runtime npm dependencies** (`GLTFLoader` is already bundled inside `three`) and adds only `~2.1 MB` of lazy-loaded static assets cached offline by `public/sw.js`.
   - CPU triangle-plane splitting on decimated BodyParts3D meshes (`0.8k–9.6k` tris) runs in `< 5 ms`, producing genuine separate `proximalGroup` and `distalGroup` `BufferGeometry` instances that work natively with `Cutaway`, `X-ray` Fresnel shaders, and `Reduce & Fix` without WebGL clipping-plane shader conflicts.
-  - Preserves BodyParts3D CC BY 4.0 attribution in `public/ATTRIBUTION.md`, `README.md`, and the `Fracture3DViewer` footer badge.
+  - Preserves BodyParts3D CC BY 4.0 attribution in `public/ATTRIBUTION.md`, `README.md`, and the quiet `DetailPanel` footer row (alongside the `Orthobullets` external link).
 - **Trade-offs & Consequences:**
   - BodyParts3D 4.0 provides skeletal and arterial meshes but not peripheral limb nerves (median/ulnar/radial/peroneal), so `Fracture3DScene` pairs real BodyParts3D arteries with procedural peripheral nerve paths and procedural pediatric physes/fixation implants.
 
 ---
 
-## ADR-007: Consolidated Sticky Top Bar, Sticky Drawers & Continuous Outline Single-Page Flow
+## ADR-007: Ultra-Minimal 44px Header, Unified Stage Strip & 4-Button 3D HUD
 
-- **Context:** A separate topic masthead row stacked under the global header consumed vertical viewport height above the 3D/X-ray stage, and hiding `Decision` and `Management` behind isolated tabs forced repeated tab switching during bedside evaluation while hiding operative criteria from view.
-- **Decision:** Merge the topic title (`TopicNavBar` trigger showing cohort, full `topic.name`, and region), `Red flags`, `Overview`, and `Orthobullets` into the single sticky `52px` `Header` bar. Move `Red flags` and `Overview` into mutually exclusive sticky drawers directly inside `<header>` (synced via `ResizeObserver` to `--header-height`). Replace `DetailPanel` tabs with a sticky scroll-spy Outline Quicklink bar (`Types`, `Imaging`, `Decision`, `Management`) over one continuous vertical flow with `Imaging` collapsed by default (auto-expanding when clicked from the outline).
+- **Context:** Even after consolidating the masthead into a single sticky header, the sticky Outline Quicklink bar, outer `XrayPanel` card wrapper, and 13 exposed 3D toolbar buttons still crowded the viewport and created visual noise over the 3D/radiograph stage.
+- **Decision:** Shrink `Header` to a single sticky `44px` (`h-11`) bar keeping only `TopicNavBar` on the left and 3 controls on the right (`Red flags` drawer toggle, `Open Fx`, Light / PACS Dark toggle). Remove the sticky Outline bar and scroll-spy from `DetailPanel`, moving subtype pills into a unified single-row `XrayPanel` top strip (`headerLeft` left, `Compare | 3D | X-ray` right) with no outer card wrapper and a translucent film view switcher inside the PACS bezel. Prune `Fracture3DViewer` to 4 floating controls (`Controls` popover toggle, `Reset`, `Fullscreen`, bottom-left `Reduce & fix`), housing camera presets, render modes, overlay toggles (`Forces`, `Labels`, `Sync X-ray`), `Displace`/`Gap` sliders, and color legend inside the accessible `Controls` popover. Place expanded `Decision` and `Management` directly below the inline `Key points` disclosure row, followed by collapsed-by-default borderless hairline `Imaging` and `Overview` rows and a quiet footer carrying `BodyParts3D (CC BY 4.0)` attribution and the `Orthobullets` link.
 - **Rationale:**
-  - Maximizes above-the-fold vertical height for the 3D + radiograph comparison stage.
-  - Keeps `Red flags` and `Overview` one click away at any scroll depth, while letting clinicians scroll continuously from fracture types directly into `Decision` and `Management`.
-  - Collapsing `Imaging` by default preserves compact vertical rhythm while remaining one click away.
+  - Maximizes unobstructed viewport space for the 3D + radiograph comparison stage with zero card-in-card nesting and Linear/Swiss hairline density.
+  - Preserves keyboard accessibility (`Escape` focus restore, `⌘K` topic picker, `aria-expanded`/`aria-pressed` states) while eliminating redundant chrome and middle-dot metadata noise.
+  - Keeps `Red flags` one click away at any scroll depth, while surfacing `Decision` and `Management` immediately below the stage.
 - **Trade-offs & Consequences:**
-  - Keeping `XrayPanel` mounted while scrolling down required adding `IntersectionObserver` viewport pausing (`Fracture3DScene.setPaused`) so off-screen WebGL scenes stop scheduling `requestAnimationFrame`.
-  - **Rejected Alternatives:** Separate 2-row masthead (redundant vertical chrome); isolated 4-tab view (hides `Decision`/`Management` context); always-expanded `Imaging` wall (pushes `Decision` far down the page).
+  - Secondary 3D controls (camera presets, render mode, displacement/gap sliders, overlay toggles) require one extra click into the `Controls` popover in exchange for a clean unobstructed canvas.
+  - Keeping `XrayPanel` mounted while scrolling down relies on `IntersectionObserver` viewport pausing (`Fracture3DScene.setPaused`) so off-screen WebGL scenes stop scheduling `requestAnimationFrame`.
+  - **Rejected Alternatives:** Separate 2-row masthead or persistent Outline bar (redundant vertical chrome); always-visible 13-button 3D HUD (occludes bone anatomy); isolated 4-tab view (hides `Decision`/`Management` context).
 
 ---
 

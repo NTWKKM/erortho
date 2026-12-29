@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  Link2,
   Maximize2,
   MoveUpRight,
   RotateCcw,
@@ -32,6 +33,10 @@ export interface Fracture3DViewerProps {
   compact?: boolean;
   /** Optional camera preset auto-synced to the active X-ray film projection (AP / Lat / Obl) */
   syncedCameraPreset?: CameraPreset;
+  /** Whether camera sync with the radiograph projection is active */
+  syncView?: boolean;
+  /** Callback to toggle camera sync with the radiograph projection */
+  onToggleSyncView?: () => void;
   onExpandFullscreen?: () => void;
   /** Whether a clinical radiograph is available for the X-ray tab fallback message */
   hasXray?: boolean;
@@ -111,11 +116,16 @@ export function Fracture3DViewer({
   isDark,
   compact = false,
   syncedCameraPreset,
+  syncView,
+  onToggleSyncView,
   onExpandFullscreen,
   hasXray = true,
   className = '',
 }: Fracture3DViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const controlsBtnRef = useRef<HTMLButtonElement>(null);
+  const popoverId = useId();
   const sceneRef = useRef<Fracture3DScene | null>(null);
   const labelElsRef = useRef<Record<string, HTMLDivElement | null>>({});
   const lineElsRef = useRef<Record<string, SVGPolylineElement | null>>({});
@@ -391,6 +401,38 @@ export function Fracture3DViewer({
     sceneRef.current?.setShowForces(showForces);
   }, [showForces]);
 
+  // Close Controls popover on Escape (restoring focus) or outside click
+  useEffect(() => {
+    if (!showControls) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (!controlsRef.current?.contains(document.activeElement)) {
+          return;
+        }
+        event.stopPropagation();
+        setShowControls(false);
+        controlsBtnRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target;
+      if (target instanceof Node && controlsRef.current && !controlsRef.current.contains(target)) {
+        setShowControls(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showControls]);
+
   function handleCamera(preset: CameraPreset) {
     setCameraPreset(preset);
     sceneRef.current?.setCameraPreset(preset);
@@ -559,83 +601,37 @@ export function Fracture3DViewer({
         </div>
       )}
 
-      {/* Top HUD Bar */}
-      <div className="pointer-events-none relative z-20 flex flex-wrap items-start justify-between gap-1.5 p-2">
-        {/* Camera Presets */}
-        <div className="pointer-events-auto inline-flex items-center rounded-control border border-hud-border bg-hud-bg/95 p-0.5">
-          {CAMERA_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => handleCamera(p.id)}
-              className={`whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
-                cameraPreset === p.id
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+      {/* Top-Right Minimal Floating Cluster: Controls | Reset | Fullscreen */}
+      <div
+        ref={controlsRef}
+        className="pointer-events-auto absolute top-2 right-2 z-30 flex max-h-[calc(100%-1rem)] flex-col items-end"
+      >
+        <div className="inline-flex shrink-0 items-center gap-0.5 rounded-control border border-hud-border bg-hud-bg/90 p-0.5 backdrop-blur-sm">
+          <button
+            ref={controlsBtnRef}
+            type="button"
+            onClick={() => setShowControls((c) => !c)}
+            aria-expanded={showControls}
+            aria-haspopup="true"
+            aria-controls={popoverId}
+            className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              showControls
+                ? 'bg-accent-soft text-accent'
+                : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
+            }`}
+          >
+            <SlidersHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>Controls</span>
+          </button>
+
           <button
             type="button"
             onClick={handleReset}
             title="Reset camera & view"
             aria-label="Reset 3D view"
-            className="ml-0.5 rounded-control p-1 text-muted transition-colors hover:bg-paper-3 hover:text-ink"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-control text-ink-2 transition-colors hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Render Mode + Labels + Expand */}
-        <div className="pointer-events-auto flex items-center gap-1">
-          <div className="inline-flex items-center rounded-control border border-hud-border bg-hud-bg/95 p-0.5">
-            {RENDER_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setRenderMode(m.id)}
-                className={`whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
-                  renderMode === m.id
-                    ? 'bg-accent-soft text-accent'
-                    : 'text-ink-2 hover:text-ink'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            data-testid="toggle-forces-btn"
-            onClick={() => setShowForces((f) => !f)}
-            aria-pressed={showForces}
-            title="Toggle deforming force vectors"
-            aria-label="Toggle deforming force vectors"
-            className={`inline-flex h-6 w-6 items-center justify-center rounded-control border transition-colors ${
-              showForces && !showFixation
-                ? 'border-tone-risk/60 bg-tone-risk-bg text-tone-risk'
-                : 'border-hud-border bg-hud-bg/95 text-muted hover:text-ink'
-            }`}
-          >
-            <MoveUpRight className="h-3 w-3" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowLabels((s) => !s)}
-            aria-pressed={showLabels}
-            title="Toggle 3D anatomy labels"
-            aria-label="Toggle 3D anatomy labels"
-            className={`inline-flex h-6 w-6 items-center justify-center rounded-control border transition-colors ${
-              showLabels
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-hud-border bg-hud-bg/95 text-muted hover:text-ink'
-            }`}
-          >
-            <Tag className="h-3 w-3" aria-hidden="true" />
           </button>
 
           {onExpandFullscreen && (
@@ -644,22 +640,128 @@ export function Fracture3DViewer({
               onClick={onExpandFullscreen}
               title="Expand 3D viewer"
               aria-label="Expand 3D viewer"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-control border border-hud-border bg-hud-bg/95 text-ink-2 transition-colors hover:border-accent hover:text-ink"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-control text-ink-2 transition-colors hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
         </div>
-      </div>
 
-      {/* Bottom Interactive Control Bar (Clean Canvas by default) */}
-      <div className="pointer-events-auto relative z-20 mt-auto border-t border-hud-border bg-hud-bg/95 px-2.5 py-1.5">
+        {/* Controls Popover */}
         {showControls && (
-          <div className="mb-1.5 space-y-1.5 border-b border-rule pb-1.5">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {/* Clinical Displacement Axis (0-200%) */}
-              <label className="flex min-w-[116px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2">
-                <span className="shrink-0">Displace</span>
+          <div
+            id={popoverId}
+            role="dialog"
+            aria-label="3D viewer controls"
+            className="mt-1.5 min-h-0 w-60 space-y-2.5 overflow-y-auto overscroll-contain rounded-control border border-hud-border bg-hud-bg/95 p-2.5 text-ink backdrop-blur-sm"
+          >
+            {/* Camera Presets */}
+            <div className="space-y-1">
+              <div className="text-[10px] font-medium text-muted">Camera</div>
+              <div
+                role="group"
+                aria-label="Camera presets"
+                className="grid grid-cols-4 gap-0.5 rounded-control border border-rule bg-paper-2 p-0.5"
+              >
+                {CAMERA_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleCamera(p.id)}
+                    aria-pressed={cameraPreset === p.id}
+                    className={`whitespace-nowrap rounded-control px-1.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      cameraPreset === p.id
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Render Modes */}
+            <div className="space-y-1">
+              <div className="text-[10px] font-medium text-muted">Render</div>
+              <div
+                role="group"
+                aria-label="Render modes"
+                className="grid grid-cols-3 gap-0.5 rounded-control border border-rule bg-paper-2 p-0.5"
+              >
+                {RENDER_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setRenderMode(m.id)}
+                    aria-pressed={renderMode === m.id}
+                    className={`whitespace-nowrap rounded-control px-1.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      renderMode === m.id
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Overlay Toggles */}
+            <div className="space-y-1">
+              <div className="text-[10px] font-medium text-muted">Overlays</div>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  data-testid="toggle-forces-btn"
+                  onClick={() => setShowForces((f) => !f)}
+                  aria-pressed={showForces}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    showForces && !showFixation
+                      ? 'border-tone-risk/60 bg-tone-risk-bg text-tone-risk'
+                      : 'border-rule bg-paper-2 text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  <MoveUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Forces</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowLabels((s) => !s)}
+                  aria-pressed={showLabels}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    showLabels
+                      ? 'border-accent/50 bg-accent-soft text-accent'
+                      : 'border-rule bg-paper-2 text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Labels</span>
+                </button>
+
+                {onToggleSyncView && (
+                  <button
+                    type="button"
+                    onClick={onToggleSyncView}
+                    aria-pressed={!!syncView}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      syncView
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-rule bg-paper-2 text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>Sync X-ray</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Sliders */}
+            <div className="space-y-1.5 border-t border-rule pt-2">
+              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-2">
+                <span className="w-12 shrink-0">Displace</span>
                 <input
                   type="range"
                   data-testid="displacement-slider"
@@ -672,19 +774,18 @@ export function Fracture3DViewer({
                     setDisplacement(Number(e.target.value));
                   }}
                   aria-label="Fracture displacement percentage"
-                  className="h-1 w-full min-w-[46px] max-w-[110px] accent-accent"
+                  className="h-1 min-w-0 flex-1 accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
-                <span className="num w-8 shrink-0 text-[11px] text-muted">
+                <span className="num w-8 shrink-0 text-right text-[11px] text-muted">
                   {showFixation ? '0%' : `${displacement}%`}
                 </span>
               </label>
 
-              {/* Fracture Gap / Split Separation Axis (0-100%) */}
               <label
                 title="Pull bone fragments apart along the fracture plane to inspect the break line clearly"
-                className="flex min-w-[104px] flex-1 items-center gap-1.5 text-[11px] font-medium text-ink-2"
+                className="flex items-center gap-2 text-[11px] font-medium text-ink-2"
               >
-                <span className="shrink-0">Gap</span>
+                <span className="w-12 shrink-0">Gap</span>
                 <input
                   type="range"
                   data-testid="gap-slider"
@@ -697,15 +798,16 @@ export function Fracture3DViewer({
                     setFractureGap(Number(e.target.value));
                   }}
                   aria-label="Fracture gap separation percentage"
-                  className="h-1 w-full min-w-[44px] max-w-[96px] accent-status-op"
+                  className="h-1 min-w-0 flex-1 accent-status-op focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
-                <span className="num w-7 shrink-0 text-[11px] text-muted">
+                <span className="num w-8 shrink-0 text-right text-[11px] text-muted">
                   {showFixation ? '0%' : `${fractureGap}%`}
                 </span>
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted">
+            {/* Compact Color Legend */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-rule pt-2 text-[10px] text-muted">
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-tone-fracture" aria-hidden="true" />
                 Fx line
@@ -731,53 +833,29 @@ export function Fracture3DViewer({
             </div>
           </div>
         )}
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowControls((c) => !c)}
-              aria-expanded={showControls}
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                showControls
-                  ? 'border-accent/50 bg-accent-soft text-accent'
-                  : 'border-rule bg-paper-2 text-ink-2 hover:border-rule-2 hover:text-ink'
-              }`}
-            >
-              <SlidersHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Adjust</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFixation((f) => !f)}
-              aria-pressed={showFixation}
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                showFixation
-                  ? 'border-status-nonop/45 bg-status-nonop-bg text-status-nonop'
-                  : 'border-rule bg-paper-2 text-ink-2 hover:border-accent hover:text-ink'
-              }`}
-            >
-              <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>
-                {showFixation
-                  ? fixationAvailable
-                    ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' fix'
-                    : 'Reduced'
-                  : 'Reduce & fix'}
-              </span>
-            </button>
-          </div>
-
-          {anatomySource === 'real' && (
-            <span
-              className="text-[10px] text-muted"
-              title="3D bone and arterial meshes adapted from BodyParts3D 4.0 (DBCLS) via ashemag/human-atlas under CC BY 4.0"
-            >
-              BodyParts3D (CC BY 4.0)
-            </span>
-          )}
-        </div>
+      {/* Bottom-Left Floating Action: Reduce & fix */}
+      <div className="pointer-events-auto absolute bottom-2 left-2 z-20">
+        <button
+          type="button"
+          onClick={() => setShowFixation((f) => !f)}
+          aria-pressed={showFixation}
+          className={`inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border px-2 text-[11px] font-medium backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            showFixation
+              ? 'border-status-nonop/45 bg-status-nonop-bg text-status-nonop'
+              : 'border-hud-border bg-hud-bg/90 text-ink-2 hover:border-accent hover:text-ink'
+          }`}
+        >
+          <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>
+            {showFixation
+              ? fixationAvailable
+                ? FIXATION_LABELS[subtypeProfile.fixation].split(' ')[0] + ' fix'
+                : 'Reduced'
+              : 'Reduce & fix'}
+          </span>
+        </button>
       </div>
     </div>
   );

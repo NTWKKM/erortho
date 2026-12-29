@@ -97,7 +97,7 @@ export function App() {
         onSelectFracture={handleSelectFracture}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 pt-2 pb-12 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] px-4 pt-2.5 pb-8 sm:px-6 lg:px-8">
         <section className="min-w-0">
           {selectedTopic ? (
             <DetailPanel topic={selectedTopic} isDark={isDark} />
