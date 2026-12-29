@@ -117,6 +117,7 @@ export class Fracture3DScene {
   private swTimerId: number | null = null;
   private isSoftwareGl: boolean;
   private disposed = false;
+  private paused = false;
 
   private isDark: boolean;
   private currentTopic: Topic3DConfig | null = null;
@@ -903,8 +904,34 @@ export class Fracture3DScene {
     this.boneAssembly.comminutionGroup.position.set(ox * 0.45, oy * 0.45, oz * 0.45);
   }
 
+  public setPaused(paused: boolean): void {
+    if (this.disposed || this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (this.swTimerId !== null) {
+        clearTimeout(this.swTimerId);
+        this.swTimerId = null;
+      }
+      return;
+    }
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.swTimerId !== null) {
+      clearTimeout(this.swTimerId);
+      this.swTimerId = null;
+    }
+    this.lastTime = performance.now();
+    this.loop(this.lastTime);
+  }
+
   private scheduleNextFrame(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.paused) return;
     if (this.isSoftwareGl) {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       const sync = typeof gl.fenceSync === 'function'
@@ -912,7 +939,7 @@ export class Fracture3DScene {
         : null;
       gl.flush();
       const poll = () => {
-        if (this.disposed) {
+        if (this.disposed || this.paused) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -922,6 +949,7 @@ export class Fracture3DScene {
         } else {
           if (sync) gl.deleteSync(sync);
           this.swTimerId = window.setTimeout(() => {
+            this.swTimerId = null;
             this.loop(performance.now());
           }, 80);
         }
@@ -933,7 +961,8 @@ export class Fracture3DScene {
   }
 
   private loop = (now: number): void => {
-    if (this.disposed) return;
+    this.rafId = null;
+    if (this.disposed || this.paused) return;
 
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;

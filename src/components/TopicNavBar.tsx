@@ -154,9 +154,7 @@ export function TopicNavBar({
     window.requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  const displayName = selectedTopic
-    ? selectedTopic.name.replace(/ Fracture$/i, '')
-    : 'Select fracture';
+  const displayName = selectedTopic ? selectedTopic.name : 'Select fracture';
 
   return (
     <div ref={containerRef} className="relative min-w-0">
@@ -167,12 +165,17 @@ export function TopicNavBar({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-label="Choose fracture topic"
-        className="inline-flex h-8 max-w-[min(56vw,340px)] items-center gap-2 rounded-control border border-rule bg-paper-2 px-2.5 text-sm text-ink transition-colors hover:border-rule-2"
+        className="inline-flex h-8 max-w-[min(52vw,420px)] items-center gap-2 rounded-control border border-rule bg-paper-2 px-2.5 text-sm text-ink transition-colors hover:border-rule-2"
       >
         <span className="hidden shrink-0 text-xs text-muted sm:inline">
           {selectedTopic?.patientGroup === 'pediatric' ? 'Peds' : 'Adult'}
         </span>
         <span className="min-w-0 truncate font-medium">{displayName}</span>
+        {selectedTopic?.region && (
+          <span className="hidden shrink-0 text-xs text-muted lg:inline">
+            {selectedTopic.region}
+          </span>
+        )}
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150 ${
             isOpen ? 'rotate-180' : ''

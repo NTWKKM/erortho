@@ -89,6 +89,7 @@ export function App() {
         topics={FRACTURE_TOPICS}
         patientGroup={patientGroup}
         selectedId={selectedTopic?.id ?? selectedId}
+        selectedTopic={selectedTopic}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onOpenOpenFxGuide={() => setIsOpenFxModalOpen(true)}
@@ -96,7 +97,7 @@ export function App() {
         onSelectFracture={handleSelectFracture}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 pt-4 pb-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] px-4 pt-2 pb-12 sm:px-6 lg:px-8">
         <section className="min-w-0">
           {selectedTopic ? (
             <DetailPanel topic={selectedTopic} isDark={isDark} />

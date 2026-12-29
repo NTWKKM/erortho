@@ -324,6 +324,22 @@ export function Fracture3DViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneEpoch]);
 
+  // Pause 3D render loop when scrolled off-screen to avoid unnecessary GPU/CPU work
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        sceneRef.current?.setPaused(!entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [sceneEpoch]);
+
   // Sync theme
   useEffect(() => {
     sceneRef.current?.setTheme(isDark);
