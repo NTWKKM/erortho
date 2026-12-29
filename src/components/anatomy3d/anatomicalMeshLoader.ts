@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { BoneAssembly } from './boneGeometry';
+import type { BoneAssembly, DislocatedCompanionRig, ExtraFragmentRig } from './boneGeometry';
 import type { AnatomyMaterials } from './materials';
 import {
   buildCorticalWedgeGeometry,
   deformBoneGeometry,
+  deformVertebraWedge,
   splitArticularFragment,
   splitGeometryByPlane,
+  splitGeometryByPlane3D,
 } from './meshSplitter';
 import type { BoneArchetype, FractureStyle, RenderMode, Subtype3DProfile } from './types';
 
@@ -170,17 +172,19 @@ export function loadAnatomicalArchetype(
  * oriented orthogonal to the fracture plane normal so it reads cleanly under
  * Bone, Cutaway, and X-ray views without looking like a thick synthetic band.
  */
-function buildCutRimGeometry(
+function buildCutRimGeometry3D(
   cutSegments: Float32Array,
   halfWidth = 0.01,
-  angleZ = 0,
+  normal: [number, number, number] = [0, 1, 0],
 ): THREE.BufferGeometry | null {
   if (cutSegments.length < 6) return null;
   const positions: number[] = [];
   const normals: number[] = [];
 
-  const nx = -Math.sin(angleZ) * halfWidth;
-  const ny = Math.cos(angleZ) * halfWidth;
+  const nLen = Math.hypot(normal[0], normal[1], normal[2]) || 1;
+  const nx = (normal[0] / nLen) * halfWidth;
+  const ny = (normal[1] / nLen) * halfWidth;
+  const nz = (normal[2] / nLen) * halfWidth;
 
   for (let i = 0; i < cutSegments.length; i += 6) {
     const x1 = cutSegments[i];
@@ -191,12 +195,12 @@ function buildCutRimGeometry(
     const z2 = cutSegments[i + 5];
 
     positions.push(
-      x1 - nx, y1 - ny, z1,
-      x2 - nx, y2 - ny, z2,
-      x2 + nx, y2 + ny, z2,
-      x1 - nx, y1 - ny, z1,
-      x2 + nx, y2 + ny, z2,
-      x1 + nx, y1 + ny, z1,
+      x1 - nx, y1 - ny, z1 - nz,
+      x2 - nx, y2 - ny, z2 - nz,
+      x2 + nx, y2 + ny, z2 + nz,
+      x1 - nx, y1 - ny, z1 - nz,
+      x2 + nx, y2 + ny, z2 + nz,
+      x1 + nx, y1 + ny, z1 + nz,
     );
     for (let k = 0; k < 6; k++) {
       normals.push(0, 0, 1);
@@ -208,6 +212,14 @@ function buildCutRimGeometry(
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.computeVertexNormals();
   return geo;
+}
+
+function buildCutRimGeometry(
+  cutSegments: Float32Array,
+  halfWidth = 0.01,
+  angleZ = 0,
+): THREE.BufferGeometry | null {
+  return buildCutRimGeometry3D(cutSegments, halfWidth, [-Math.sin(angleZ), Math.cos(angleZ), 0]);
 }
 
 function resolveJaggedness(profile: Subtype3DProfile, boneDiameter: number): number {
@@ -305,7 +317,11 @@ export function buildRealBoneAssembly(
   const jaggedness = resolveJaggedness(profile, boneDiameter);
   const seed = hashSeed(archetype, effectivePlaneY, angleZ);
 
+  let proximalPivot: THREE.Vector3 | undefined;
   let distalPivot: THREE.Vector3 | undefined;
+  let primaryCutNormal: [number, number, number] | undefined;
+  let primaryDislocationAnchor: THREE.Object3D | undefined;
+  const extraFragments: ExtraFragmentRig[] = [];
   let articularSplitGroup: THREE.Group | undefined;
   let articularSplitPivot: THREE.Vector3 | undefined;
   let articularSplitOffset: [number, number, number] | undefined;
@@ -314,7 +330,44 @@ export function buildRealBoneAssembly(
 
   const buckleMode = profile.buckleOrGreenstick;
 
-  if (buckleMode && buckleMode !== 'none') {
+  if (profile.primaryIntactDislocation) {
+    // Keep primary bone 100% intact and dislocate it as a whole (e.g. Monteggia intact radial head dislocation)
+    const intactGeo = loaded.primaryGeometry.clone();
+    distalPivot = new THREE.Vector3(
+      boundsCenter.x,
+      profile.primaryPivotY ?? boundsCenter.y,
+      boundsCenter.z,
+    );
+    distalGroup.position.copy(distalPivot);
+    translateGeo(intactGeo, distalPivot);
+
+    const mesh = new THREE.Mesh(intactGeo, materials.cortical);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    distalGroup.add(mesh);
+    corticalMeshes.push(mesh);
+
+    const core = new THREE.Mesh(intactGeo.clone(), materials.trabecular);
+    core.scale.set(0.84, 0.96, 0.84);
+    core.visible = false;
+    distalGroup.add(core);
+    cutawayCoreMeshes.push(core);
+
+    if (profile.dislocationLabel) {
+      // Anchor label at the dislocating joint end opposite the pivot
+      const anchorY =
+        profile.primaryPivotY !== undefined && profile.primaryPivotY < boundsCenter.y
+          ? maxY - 0.14
+          : minY + 0.14;
+      primaryDislocationAnchor = new THREE.Object3D();
+      primaryDislocationAnchor.position.set(
+        boundsCenter.x - distalPivot.x,
+        anchorY - distalPivot.y,
+        boundsCenter.z - distalPivot.z,
+      );
+      distalGroup.add(primaryDislocationAnchor);
+    }
+  } else if (buckleMode && buckleMode !== 'none') {
     // Authentic pediatric torus (buckle), greenstick hinge, or plastic bowing deformation
     const bendDir = (profile.rotation[2] ?? 0) <= 0 ? 1 : -1;
     const deformed = deformBoneGeometry(
@@ -370,25 +423,216 @@ export function buildRealBoneAssembly(
       probe.proximalCap.dispose();
       probe.distalCap.dispose();
     }
+  } else if (profile.wedgeCompression && profile.wedgeCompression > 0) {
+    // Authentic anterior vertebral body wedge compression (AO A1) without detaching posterior wall
+    const wedged = deformVertebraWedge(loaded.primaryGeometry, profile.wedgeCompression);
+    const mesh = new THREE.Mesh(wedged, materials.cortical);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    proximalGroup.add(mesh);
+    corticalMeshes.push(mesh);
+
+    const core = new THREE.Mesh(wedged.clone(), materials.trabecular);
+    core.scale.set(0.84, 0.94, 0.84);
+    core.visible = false;
+    proximalGroup.add(core);
+    cutawayCoreMeshes.push(core);
+
+    // Localized anterior cortical impaction crack line across the wedged anterior body (z > 0.12)
+    const wedgeProbe = splitGeometryByPlane3D(
+      wedged,
+      [boundsCenter.x, boundsCenter.y + spanY * 0.24, boundsCenter.z + 0.3],
+      [0, 0.94, -0.34],
+      { jaggedness: 0.018, seed, buildCaps: false },
+    );
+    cutCenter = wedgeProbe.cutCenter.clone();
+    const antSegs: number[] = [];
+    for (let i = 0; i < wedgeProbe.cutSegments.length; i += 6) {
+      const midZ = (wedgeProbe.cutSegments[i + 2] + wedgeProbe.cutSegments[i + 5]) * 0.5;
+      if (midZ > 0.12) {
+        antSegs.push(
+          wedgeProbe.cutSegments[i], wedgeProbe.cutSegments[i + 1], wedgeProbe.cutSegments[i + 2],
+          wedgeProbe.cutSegments[i + 3], wedgeProbe.cutSegments[i + 4], wedgeProbe.cutSegments[i + 5],
+        );
+      }
+    }
+    const antRim = buildCutRimGeometry3D(new Float32Array(antSegs), 0.011, [0, 0.94, -0.34]);
+    if (antRim) {
+      const rim = new THREE.Mesh(antRim, materials.fractureEdge);
+      proximalGroup.add(rim);
+      fractureEdgeMeshes.push(rim);
+    }
+    wedgeProbe.proximal.dispose();
+    wedgeProbe.distal.dispose();
+    wedgeProbe.proximalCap.dispose();
+    wedgeProbe.distalCap.dispose();
   } else {
-    // Full cortical fracture with jagged break plane + solid cancellous cross-section end-caps
-    const split = splitGeometryByPlane(loaded.primaryGeometry, effectivePlaneY, angleZ, {
-      planeX: effectivePlaneX,
-      jaggedness,
-      jaggedFreq: profile.fractureStyle === 'spiral' ? 0.85 : 1.15,
-      seed,
-      buildCaps: true,
-    });
+    // Full cortical fracture with jagged 3D break plane + solid cancellous cross-section end-caps
+    const use3DPlane = Boolean(profile.primaryCutOrigin && profile.primaryCutNormal);
+    let splitNormal: [number, number, number] = [-Math.sin(angleZ), Math.cos(angleZ), 0];
+    if (use3DPlane && profile.primaryCutNormal) {
+      const nLen = Math.hypot(...profile.primaryCutNormal) || 1;
+      splitNormal = [
+        profile.primaryCutNormal[0] / nLen,
+        profile.primaryCutNormal[1] / nLen,
+        profile.primaryCutNormal[2] / nLen,
+      ];
+      primaryCutNormal = splitNormal;
+    }
+
+    const split = use3DPlane
+      ? splitGeometryByPlane3D(loaded.primaryGeometry, profile.primaryCutOrigin!, splitNormal, {
+          jaggedness,
+          jaggedFreq: profile.fractureStyle === 'spiral' ? 0.85 : 1.15,
+          seed,
+          buildCaps: true,
+        })
+      : splitGeometryByPlane(loaded.primaryGeometry, effectivePlaneY, angleZ, {
+          planeX: effectivePlaneX,
+          jaggedness,
+          jaggedFreq: profile.fractureStyle === 'spiral' ? 0.85 : 1.15,
+          seed,
+          buildCaps: true,
+        });
+
     cutCenter = split.cutCenter.clone();
     distalPivot = cutCenter.clone();
     distalGroup.position.copy(distalPivot);
 
-    // Determine whether intra-articular split belongs to proximal or distal fragment
-    // (smaller Y-span fragment is the periarticular/condylar end: e.g. tibial plateau = prox, distal radius = dist)
     let proxGeo = split.proximal;
     let distGeo = split.distal;
-    const proxCapGeo = split.proximalCap;
-    const distCapGeo = split.distalCap;
+    let proxCapGeo = split.proximalCap;
+    let distCapGeo = split.distalCap;
+    const extraProxCaps: THREE.BufferGeometry[] = [];
+    const extraDistCaps: THREE.BufferGeometry[] = [];
+    const extraProxRims: THREE.BufferGeometry[] = [];
+    const extraDistRims: THREE.BufferGeometry[] = [];
+
+    // Multi-fragment 3D anatomical carving (e.g., Greater/Lesser Tuberosity, Lesser Trochanter,
+    // Retropulsed Burst corner, Calcaneus posterior facet, Acetabulum both-column/T-stem, Tibial plateau)
+    if (profile.extraFragments && profile.extraFragments.length > 0) {
+      for (let fi = 0; fi < profile.extraFragments.length; fi++) {
+        const spec = profile.extraFragments[fi];
+        const target = spec.from === 'proximal' ? proxGeo : distGeo;
+        if (target.getAttribute('position').count === 0) continue;
+
+        const fnLen = Math.hypot(spec.normal[0], spec.normal[1], spec.normal[2]) || 1;
+        const unitN: [number, number, number] = [
+          spec.normal[0] / fnLen,
+          spec.normal[1] / fnLen,
+          spec.normal[2] / fnLen,
+        ];
+        const fragJag = spec.jaggedness ?? Math.max(0.015, jaggedness * 0.72);
+        const sub = splitGeometryByPlane3D(target, spec.origin, unitN, {
+          jaggedness: fragJag,
+          jaggedFreq: 1.25,
+          seed: seed + 3.1 + fi * 1.9,
+          buildCaps: true,
+        });
+
+        if (
+          sub.proximal.getAttribute('position').count > 0 &&
+          sub.distal.getAttribute('position').count > 0
+        ) {
+          target.dispose();
+          if (spec.from === 'proximal') {
+            proxGeo = sub.distal;
+            // Clip existing primary proximal cap so it never overhangs past the carved-out piece
+            if (proxCapGeo.getAttribute('position').count > 0) {
+              const clippedCap = splitGeometryByPlane3D(proxCapGeo, spec.origin, unitN, {
+                jaggedness: fragJag,
+                jaggedFreq: 1.25,
+                seed: seed + 3.1 + fi * 1.9,
+                buildCaps: false,
+              });
+              proxCapGeo.dispose();
+              proxCapGeo = clippedCap.distal;
+              clippedCap.proximal.dispose();
+              clippedCap.proximalCap.dispose();
+              clippedCap.distalCap.dispose();
+            }
+          } else {
+            distGeo = sub.distal;
+            if (distCapGeo.getAttribute('position').count > 0) {
+              const clippedCap = splitGeometryByPlane3D(distCapGeo, spec.origin, unitN, {
+                jaggedness: fragJag,
+                jaggedFreq: 1.25,
+                seed: seed + 3.1 + fi * 1.9,
+                buildCaps: false,
+              });
+              distCapGeo.dispose();
+              distCapGeo = clippedCap.distal;
+              clippedCap.proximal.dispose();
+              clippedCap.proximalCap.dispose();
+              clippedCap.distalCap.dispose();
+            }
+          }
+
+          // Parent's newly exposed cancellous cap & cortical rim
+          if (sub.distalCap.getAttribute('position').count > 0) {
+            (spec.from === 'proximal' ? extraProxCaps : extraDistCaps).push(sub.distalCap);
+          } else {
+            sub.distalCap.dispose();
+          }
+
+          const fragRim = buildCutRimGeometry3D(sub.cutSegments, 0.0085, unitN);
+          if (fragRim) {
+            (spec.from === 'proximal' ? extraProxRims : extraDistRims).push(fragRim.clone());
+          }
+
+          // Mount carved-out bone piece as its own independently animated anatomical rig
+          sub.proximal.computeBoundingBox();
+          const fragPivot = new THREE.Vector3();
+          (sub.proximal.boundingBox ?? new THREE.Box3()).getCenter(fragPivot);
+          const fragGroup = new THREE.Group();
+          fragGroup.position.copy(fragPivot);
+          root.add(fragGroup);
+
+          translateGeo(sub.proximal, fragPivot);
+          const fragMesh = new THREE.Mesh(sub.proximal, materials.cortical);
+          fragMesh.castShadow = true;
+          fragMesh.receiveShadow = true;
+          fragGroup.add(fragMesh);
+          corticalMeshes.push(fragMesh);
+
+          const fragCore = new THREE.Mesh(sub.proximal.clone(), materials.trabecular);
+          fragCore.scale.set(0.84, 0.94, 0.84);
+          fragCore.visible = false;
+          fragGroup.add(fragCore);
+          cutawayCoreMeshes.push(fragCore);
+
+          if (sub.proximalCap.getAttribute('position').count > 0) {
+            translateGeo(sub.proximalCap, fragPivot);
+            const fragCapMesh = new THREE.Mesh(sub.proximalCap, materials.fractureCore);
+            fragGroup.add(fragCapMesh);
+            fractureCapMeshes.push(fragCapMesh);
+          } else {
+            sub.proximalCap.dispose();
+          }
+
+          if (fragRim) {
+            translateGeo(fragRim, fragPivot);
+            const fragRimMesh = new THREE.Mesh(fragRim, materials.fractureEdge);
+            fragGroup.add(fragRimMesh);
+            fractureEdgeMeshes.push(fragRimMesh);
+          }
+
+          extraFragments.push({
+            group: fragGroup,
+            pivot: fragPivot,
+            displacement: spec.displacement,
+            rotation: spec.rotation ?? [0, 0, 0],
+            normal: unitN,
+            label: spec.label,
+          });
+        } else {
+          sub.proximal.dispose();
+          sub.distal.dispose();
+          sub.proximalCap.dispose();
+          sub.distalCap.dispose();
+        }
+      }
+    }
 
     if (
       profile.intraArticularSplit &&
@@ -488,6 +732,25 @@ export function buildRealBoneAssembly(
       }
     }
 
+    // Optional pivot on proximalGroup when the proximal fragment itself dislocates (e.g. humeral head, hemipelvis)
+    const hasProxDisloc = Boolean(profile.proximalDisplacement || profile.proximalRotation);
+    if (hasProxDisloc && proxGeo.getAttribute('position').count > 0) {
+      proxGeo.computeBoundingBox();
+      const proxCenter = new THREE.Vector3();
+      (proxGeo.boundingBox ?? loaded.primaryBounds).getCenter(proxCenter);
+      proximalPivot = proxCenter;
+      proximalGroup.position.copy(proximalPivot);
+      translateGeo(proxGeo, proximalPivot);
+      if (proxCapGeo.getAttribute('position').count > 0) {
+        translateGeo(proxCapGeo, proximalPivot);
+      }
+      if (profile.dislocationLabel) {
+        primaryDislocationAnchor = new THREE.Object3D();
+        primaryDislocationAnchor.position.set(0, 0, 0);
+        proximalGroup.add(primaryDislocationAnchor);
+      }
+    }
+
     // Proximal fragment + solid cancellous end-cap
     if (proxGeo.getAttribute('position').count > 0) {
       const proxMesh = new THREE.Mesh(proxGeo, materials.cortical);
@@ -540,12 +803,39 @@ export function buildRealBoneAssembly(
       distCapGeo.dispose();
     }
 
-    // Crisp jagged cortical fracture seam on both sides of the cut
-    const rimGeo = buildCutRimGeometry(split.cutSegments, 0.009, angleZ);
+    // Mount any extra parent caps & rims generated by multi-fragment carving
+    for (const cGeo of extraProxCaps) {
+      if (proximalPivot) translateGeo(cGeo, proximalPivot);
+      const m = new THREE.Mesh(cGeo, materials.fractureCore);
+      proximalGroup.add(m);
+      fractureCapMeshes.push(m);
+    }
+    for (const rGeo of extraProxRims) {
+      if (proximalPivot) translateGeo(rGeo, proximalPivot);
+      const m = new THREE.Mesh(rGeo, materials.fractureEdge);
+      proximalGroup.add(m);
+      fractureEdgeMeshes.push(m);
+    }
+    for (const cGeo of extraDistCaps) {
+      translateGeo(cGeo, distalPivot);
+      const m = new THREE.Mesh(cGeo, materials.fractureCore);
+      distalGroup.add(m);
+      fractureCapMeshes.push(m);
+    }
+    for (const rGeo of extraDistRims) {
+      translateGeo(rGeo, distalPivot);
+      const m = new THREE.Mesh(rGeo, materials.fractureEdge);
+      distalGroup.add(m);
+      fractureEdgeMeshes.push(m);
+    }
+
+    // Crisp jagged cortical fracture seam on both sides of the primary cut
+    const rimGeo = buildCutRimGeometry3D(split.cutSegments, 0.009, splitNormal);
     if (rimGeo) {
-      const proxRim = new THREE.Mesh(rimGeo, materials.fractureEdge);
       const distRimGeo = rimGeo.clone();
+      if (proximalPivot) translateGeo(rimGeo, proximalPivot);
       translateGeo(distRimGeo, distalPivot);
+      const proxRim = new THREE.Mesh(rimGeo, materials.fractureEdge);
       const distRim = new THREE.Mesh(distRimGeo, materials.fractureEdge);
       proximalGroup.add(proxRim);
       distalGroup.add(distRim);
@@ -553,13 +843,16 @@ export function buildRealBoneAssembly(
     }
   }
 
-  // Companion articulating / adjacent bones (with optional real secondary bone fracture!)
+  // Companion articulating / adjacent bones (with optional secondary fracture OR real joint dislocation!)
   let companionDisplacedGroup: THREE.Group | undefined;
   let companionPivot: THREE.Vector3 | undefined;
   let companionDisplacement: [number, number, number] | undefined;
   let companionRotation: [number, number, number] | undefined;
+  const dislocatedCompanions: DislocatedCompanionRig[] = [];
 
   const compFx = profile.companionFracture;
+  const jointDislocs = profile.jointDislocations ?? [];
+
   for (const comp of loaded.companionGeometries) {
     const matchesFx =
       compFx &&
@@ -641,6 +934,44 @@ export function buildRealBoneAssembly(
         compSplit.proximalCap.dispose();
         compSplit.distalCap.dispose();
       }
+    }
+
+    const dislocSpec = jointDislocs.find((spec) =>
+      comp.name.toLowerCase().includes(spec.meshMatch.toLowerCase()),
+    );
+    if (dislocSpec) {
+      const clonedGeo = comp.geometry.clone();
+      clonedGeo.computeBoundingBox();
+      const compCenter = new THREE.Vector3();
+      (clonedGeo.boundingBox ?? new THREE.Box3()).getCenter(compCenter);
+      const pivot = new THREE.Vector3(
+        compCenter.x,
+        dislocSpec.pivotY ?? compCenter.y,
+        compCenter.z,
+      );
+      translateGeo(clonedGeo, pivot);
+
+      const dislocGroup = new THREE.Group();
+      dislocGroup.name = `dislocated_${comp.name}`;
+      dislocGroup.position.copy(pivot);
+      root.add(dislocGroup);
+
+      const mesh = new THREE.Mesh(clonedGeo, materials.cortical);
+      mesh.name = comp.name;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      dislocGroup.add(mesh);
+      corticalMeshes.push(mesh);
+
+      dislocatedCompanions.push({
+        name: comp.name,
+        group: dislocGroup,
+        pivot,
+        displacement: dislocSpec.displacement,
+        rotation: dislocSpec.rotation ?? [0, 0, 0],
+        jointLabel: dislocSpec.jointLabel,
+      });
+      continue;
     }
 
     const mesh = new THREE.Mesh(comp.geometry.clone(), materials.cortical);
@@ -740,8 +1071,12 @@ export function buildRealBoneAssembly(
     assembly: {
       root,
       proximalGroup,
+      proximalPivot,
       distalGroup,
       distalPivot,
+      primaryCutNormal,
+      primaryIntactDislocation: Boolean(profile.primaryIntactDislocation),
+      extraFragments: extraFragments.length > 0 ? extraFragments : undefined,
       articularSplitGroup,
       articularSplitPivot,
       articularSplitOffset,
@@ -750,6 +1085,9 @@ export function buildRealBoneAssembly(
       companionPivot,
       companionDisplacement,
       companionRotation,
+      dislocatedCompanions: dislocatedCompanions.length > 0 ? dislocatedCompanions : undefined,
+      primaryDislocationAnchor,
+      primaryDislocationLabel: profile.dislocationLabel,
       companionGroup,
       comminutionGroup,
       fractureEdgeMeshes,

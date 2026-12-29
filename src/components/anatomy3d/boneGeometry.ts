@@ -2,12 +2,38 @@ import * as THREE from 'three';
 import type { AnatomyMaterials } from './materials';
 import type { BoneArchetype, RenderMode, Subtype3DProfile } from './types';
 
+export interface DislocatedCompanionRig {
+  name: string;
+  group: THREE.Group;
+  pivot: THREE.Vector3;
+  displacement: [number, number, number];
+  rotation: [number, number, number];
+  jointLabel?: string;
+}
+
+export interface ExtraFragmentRig {
+  group: THREE.Group;
+  pivot: THREE.Vector3;
+  displacement: [number, number, number];
+  rotation: [number, number, number];
+  normal: [number, number, number];
+  label?: string;
+}
+
 export interface BoneAssembly {
   root: THREE.Group;
   proximalGroup: THREE.Group;
+  /** Optional pivot point for proximalGroup when the proximal fragment itself dislocates (e.g. humeral head, hemipelvis) */
+  proximalPivot?: THREE.Vector3;
   distalGroup: THREE.Group;
   /** Optional pivot point for distalGroup so angulation hinges cleanly at the fracture line */
   distalPivot?: THREE.Vector3;
+  /** Unit normal of the primary 3D fracture plane (when using primaryCutOrigin/primaryCutNormal) so Gap opens perpendicular to the true 3D cut */
+  primaryCutNormal?: [number, number, number];
+  /** True when the primary bone stays intact and dislocates as a whole (e.g. Monteggia radial head dislocation) */
+  primaryIntactDislocation?: boolean;
+  /** Additional anatomical bone fragments carved out via multi-plane 3D splits */
+  extraFragments?: ExtraFragmentRig[];
   /** Optional secondary intra-articular split fragment that steps off with displacement */
   articularSplitGroup?: THREE.Group;
   articularSplitPivot?: THREE.Vector3;
@@ -18,6 +44,11 @@ export interface BoneAssembly {
   companionPivot?: THREE.Vector3;
   companionDisplacement?: [number, number, number];
   companionRotation?: [number, number, number];
+  /** Articulating companion bones that dislocate or subluxate out of joint congruence */
+  dislocatedCompanions?: DislocatedCompanionRig[];
+  /** Optional live anchor object for a primary/proximal dislocation callout label */
+  primaryDislocationAnchor?: THREE.Object3D;
+  primaryDislocationLabel?: string;
   companionGroup: THREE.Group;
   comminutionGroup: THREE.Group;
   fractureEdgeMeshes: THREE.Mesh[];

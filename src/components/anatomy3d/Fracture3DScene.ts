@@ -14,6 +14,7 @@ import {
   clampDisplacementScale,
   clampFractureGap,
   computeFragmentOffset,
+  computeJointDislocationTransform,
   computeRotationScale,
 } from '../../utils/fractureDisplacement';
 import type {
@@ -320,6 +321,7 @@ export class Fracture3DScene {
           pivot = assembly.distalPivot ?? null;
         } else if (desiredAttach === 'proximal' || desiredAttach === 'distal') {
           parentGroup = assembly.proximalGroup;
+          pivot = assembly.proximalPivot ?? null;
         }
       }
 
@@ -403,6 +405,47 @@ export class Fracture3DScene {
       }
     }
 
+    // 1b. Live joint dislocation callouts (track dislocated articulating bones dynamically)
+    if (!this.showFixation && this.boneAssembly) {
+      if (this.boneAssembly.primaryDislocationLabel && this.boneAssembly.primaryDislocationAnchor) {
+        const id = 'joint-disloc-primary';
+        seenNormalized.add(norm(this.boneAssembly.primaryDislocationLabel));
+        this.labelObjectMap.set(id, this.boneAssembly.primaryDislocationAnchor);
+        labels.push({
+          id,
+          text: this.boneAssembly.primaryDislocationLabel,
+          position: [0, 0, 0],
+          tone: 'fracture',
+        });
+      }
+      for (let i = 0; i < (this.boneAssembly.dislocatedCompanions?.length ?? 0); i++) {
+        const rig = this.boneAssembly.dislocatedCompanions![i];
+        if (!rig.jointLabel) continue;
+        const id = `joint-disloc-${i}`;
+        seenNormalized.add(norm(rig.jointLabel));
+        this.labelObjectMap.set(id, rig.group);
+        labels.push({
+          id,
+          text: rig.jointLabel,
+          position: [0, 0, 0],
+          tone: 'fracture',
+        });
+      }
+      for (let i = 0; i < (this.boneAssembly.extraFragments?.length ?? 0); i++) {
+        const frag = this.boneAssembly.extraFragments![i];
+        if (!frag.label) continue;
+        const id = `extra-frag-${i}`;
+        seenNormalized.add(norm(frag.label));
+        this.labelObjectMap.set(id, frag.group);
+        labels.push({
+          id,
+          text: frag.label,
+          position: [0, 0, 0],
+          tone: 'fracture',
+        });
+      }
+    }
+
     // 2. Real BodyParts3D arterial meshes (anchored at actual 3D mesh center)
     for (let i = 0; i < realArteries.length; i++) {
       const m = realArteries[i];
@@ -464,7 +507,8 @@ export class Fracture3DScene {
     // 5. Keep non-duplicate anatomical / fracture / physis labels from topic config
     for (const lbl of topic.labels) {
       const key = norm(lbl.text);
-      if ((lbl.tone === 'risk' || lbl.tone === 'fracture') && seenNormalized.has(key)) continue;
+      if (seenNormalized.has(key)) continue;
+      seenNormalized.add(key);
       labels.push(lbl);
     }
 
@@ -640,8 +684,8 @@ export class Fracture3DScene {
     if (!custom && this.currentTopic && this.currentProfile) {
       const isFlipped = RADIOGRAPH_FLIP_Z_ARCHETYPES.has(this.currentTopic.archetype);
       const sign = isFlipped ? -1 : 1;
-      const planeY = this.currentProfile.fracturePlaneY;
-      const planeX = this.currentProfile.fracturePlaneX ?? 0;
+      const planeY = this.currentProfile.primaryCutOrigin?.[1] ?? this.currentProfile.fracturePlaneY;
+      const planeX = this.currentProfile.primaryCutOrigin?.[0] ?? this.currentProfile.fracturePlaneX ?? 0;
 
       focusY = Math.max(-0.85, Math.min(0.85, sign * planeY * 0.74));
       focusX = Math.max(-0.45, Math.min(0.45, sign * planeX * 0.45));
@@ -653,6 +697,12 @@ export class Fracture3DScene {
         this.currentTopic.archetype === 'clavicle'
       ) {
         distanceScale = 0.84;
+      } else if (
+        this.currentTopic.archetype === 'forearm' &&
+        (this.currentProfile.primaryIntactDislocation ||
+          (this.currentProfile.jointDislocations?.length ?? 0) > 0)
+      ) {
+        distanceScale = 1.15;
       }
     }
 
@@ -680,13 +730,44 @@ export class Fracture3DScene {
   private applyDisplacement(dispScale: number, gapAmount: number): void {
     if (!this.boneAssembly || !this.currentProfile) return;
     const rotScale = computeRotationScale(dispScale);
-    const [ox, oy, oz] = computeFragmentOffset(
-      this.currentProfile.displacement,
-      this.currentProfile.fractureAngleZ ?? 0,
-      dispScale,
-      gapAmount,
-    );
-    const [rx, ry, rz] = this.currentProfile.rotation;
+
+    // Intact primary bone dislocation (e.g. Monteggia radial head) uses pure joint dislocation transform without artificial gap
+    let ox: number;
+    let oy: number;
+    let oz: number;
+    let rx: number;
+    let ry: number;
+    let rz: number;
+    if (this.boneAssembly.primaryIntactDislocation) {
+      const t = computeJointDislocationTransform(
+        this.currentProfile.displacement,
+        this.currentProfile.rotation,
+        dispScale,
+      );
+      [ox, oy, oz] = t.offset;
+      [rx, ry, rz] = t.rotation;
+    } else if (this.boneAssembly.primaryCutNormal) {
+      const [nx, ny, nz] = this.boneAssembly.primaryCutNormal;
+      const gapStep = gapAmount * 0.28;
+      ox = this.currentProfile.displacement[0] * dispScale - nx * gapStep;
+      oy = this.currentProfile.displacement[1] * dispScale - ny * gapStep;
+      oz = this.currentProfile.displacement[2] * dispScale - nz * gapStep;
+      rx = this.currentProfile.rotation[0] * rotScale;
+      ry = this.currentProfile.rotation[1] * rotScale;
+      rz = this.currentProfile.rotation[2] * rotScale;
+    } else {
+      [ox, oy, oz] = computeFragmentOffset(
+        this.currentProfile.displacement,
+        this.currentProfile.fractureAngleZ ?? 0,
+        dispScale,
+        gapAmount,
+      );
+      [rx, ry, rz] = [
+        this.currentProfile.rotation[0] * rotScale,
+        this.currentProfile.rotation[1] * rotScale,
+        this.currentProfile.rotation[2] * rotScale,
+      ];
+    }
 
     const pivot = this.boneAssembly.distalPivot;
     if (pivot) {
@@ -694,7 +775,30 @@ export class Fracture3DScene {
     } else {
       this.boneAssembly.distalGroup.position.set(ox, oy, oz);
     }
-    this.boneAssembly.distalGroup.rotation.set(rx * rotScale, ry * rotScale, rz * rotScale);
+    this.boneAssembly.distalGroup.rotation.set(rx, ry, rz);
+
+    // Proximal fragment dislocation (e.g. anterior humeral head dislocation, open-book / vertical shear hemipelvis)
+    if (
+      this.boneAssembly.proximalPivot &&
+      (this.currentProfile.proximalDisplacement || this.currentProfile.proximalRotation)
+    ) {
+      const pt = computeJointDislocationTransform(
+        this.currentProfile.proximalDisplacement ?? [0, 0, 0],
+        this.currentProfile.proximalRotation ?? [0, 0, 0],
+        dispScale,
+      );
+      const pp = this.boneAssembly.proximalPivot;
+      this.boneAssembly.proximalGroup.position.set(
+        pp.x + pt.offset[0],
+        pp.y + pt.offset[1],
+        pp.z + pt.offset[2],
+      );
+      this.boneAssembly.proximalGroup.rotation.set(
+        pt.rotation[0],
+        pt.rotation[1],
+        pt.rotation[2],
+      );
+    }
 
     // Secondary intra-articular split fragment (steps off & opens cleanly with gap)
     if (
@@ -745,6 +849,36 @@ export class Fracture3DScene {
         cry * rotScale,
         crz * rotScale,
       );
+    }
+
+    // Multi-fragment anatomical bone pieces carved from proximal/distal bone
+    if (this.boneAssembly.extraFragments) {
+      for (const frag of this.boneAssembly.extraFragments) {
+        const fragGap = gapAmount * 0.22;
+        frag.group.position.set(
+          frag.pivot.x + frag.displacement[0] * dispScale + frag.normal[0] * fragGap,
+          frag.pivot.y + frag.displacement[1] * dispScale + frag.normal[1] * fragGap,
+          frag.pivot.z + frag.displacement[2] * dispScale + frag.normal[2] * fragGap,
+        );
+        frag.group.rotation.set(
+          frag.rotation[0] * rotScale,
+          frag.rotation[1] * rotScale,
+          frag.rotation[2] * rotScale,
+        );
+      }
+    }
+
+    // Articulating companion bone joint dislocations / subluxations (hip, elbow, DRUJ, radiocarpal, ankle, spine)
+    if (this.boneAssembly.dislocatedCompanions) {
+      for (const rig of this.boneAssembly.dislocatedCompanions) {
+        const jt = computeJointDislocationTransform(rig.displacement, rig.rotation, dispScale);
+        rig.group.position.set(
+          rig.pivot.x + jt.offset[0],
+          rig.pivot.y + jt.offset[1],
+          rig.pivot.z + jt.offset[2],
+        );
+        rig.group.rotation.set(jt.rotation[0], jt.rotation[1], jt.rotation[2]);
+      }
     }
 
     // Scatter comminution cortical wedges gently as fracture separates

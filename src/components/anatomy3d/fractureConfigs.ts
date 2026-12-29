@@ -83,6 +83,9 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fracturePlaneX: -0.64,
         fractureAngleZ: -1.42,
         fractureStyle: 'oblique',
+        proximalDisplacement: [0.02, 0.28, -0.04],
+        proximalRotation: [0, 0, -0.16],
+        dislocationLabel: 'CC Ligament Disruption',
         deformingForces: [
           {
             label: 'Trapezius/SCM pull (medial shaft up)',
@@ -154,11 +157,69 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'gt', text: 'Greater Tuberosity', position: [-0.74, 0.98, 0.42], tone: 'anatomy' },
     ],
     subtypes: {
-      'neer-1-part': sub(0.32, [0.04, -0.04, 0], [0, 0, 0.04], 'none'),
-      'neer-2-part-surgical-neck': sub(0.28, [-0.28, -0.18, 0.06], [0.08, 0, -0.22], 'plate-screws'),
-      'neer-3-part': sub(0.3, [-0.36, -0.22, 0.1], [0.15, 0.12, -0.34], 'plate-screws', { comminution: 2 }),
-      'neer-4-part': sub(0.3, [-0.42, -0.3, 0.14], [0.22, -0.2, -0.45], 'arthroplasty', { comminution: 3 }),
-      'neer-fx-dislocation': sub(0.32, [-0.52, -0.42, -0.26], [0.25, 0.2, -0.52], 'arthroplasty', { comminution: 3 }),
+      'neer-1-part': sub(0.3, [0.03, -0.03, 0], [0, 0, 0.03], 'none', {
+        fractureAngleZ: -0.14,
+        fractureStyle: 'impacted',
+      }),
+      'neer-2-part-surgical-neck': sub(0.28, [0.26, 0.14, 0.08], [0.08, 0, 0.22], 'plate-screws', {
+        fractureAngleZ: -0.18,
+        fractureStyle: 'oblique',
+      }),
+      'neer-3-part': sub(0.28, [0.28, 0.14, 0.08], [0.12, 0.08, 0.24], 'plate-screws', {
+        fractureAngleZ: -0.16,
+        proximalDisplacement: [0.04, -0.04, 0],
+        proximalRotation: [0, 0.22, -0.1],
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [-0.46, 0.72, 0.26],
+            normal: [-0.88, 0.42, -0.2],
+            displacement: [-0.24, 0.28, -0.14],
+            rotation: [0.12, -0.14, 0.24],
+            label: 'Greater Tuberosity',
+          },
+        ],
+      }),
+      'neer-4-part': sub(0.28, [0.3, 0.16, 0.08], [0.14, 0.08, 0.26], 'arthroplasty', {
+        fractureAngleZ: -0.16,
+        comminution: 1,
+        proximalDisplacement: [0.12, -0.14, -0.08],
+        proximalRotation: [0.2, -0.18, -0.3],
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [-0.46, 0.72, 0.24],
+            normal: [-0.88, 0.4, -0.22],
+            displacement: [-0.26, 0.3, -0.16],
+            rotation: [0.14, -0.16, 0.28],
+            label: 'Greater Tuberosity',
+          },
+          {
+            from: 'proximal',
+            origin: [-0.34, 0.66, 0.42],
+            normal: [0.28, -0.12, 0.95],
+            displacement: [0.22, -0.06, 0.22],
+            rotation: [-0.14, 0.2, 0],
+            label: 'Lesser Tuberosity',
+          },
+        ],
+      }),
+      'neer-fx-dislocation': sub(0.3, [0.22, 0.1, 0.06], [0.12, 0.08, 0.18], 'arthroplasty', {
+        comminution: 1,
+        proximalDisplacement: [0.46, -0.38, 0.48],
+        proximalRotation: [0.22, -0.28, -0.36],
+        dislocationLabel: 'Ant. Shoulder Disloc.',
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [-0.46, 0.72, 0.26],
+            normal: [-0.88, 0.42, -0.2],
+            displacement: [-0.24, 0.24, -0.12],
+            rotation: [0.12, -0.14, 0.22],
+            label: 'Greater Tuberosity',
+          },
+        ],
+      }),
     },
   },
 
@@ -239,9 +300,27 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'trochlea', text: 'Trochlea', position: [-0.28, -0.82, 0.16], tone: 'anatomy' },
     ],
     subtypes: {
-      'dh-ao-13a': sub(0.05, [0.12, -0.06, -0.16], [-0.24, 0, -0.12], 'plate-screws'),
-      'dh-ao-13b': sub(0.02, [0.18, -0.04, 0.08], [0, 0, -0.18], 'plate-screws', { intraArticularSplit: true }),
-      'dh-ao-13c': sub(0.05, [0.14, -0.12, -0.12], [-0.18, 0.1, -0.22], 'plate-screws', { intraArticularSplit: true, comminution: 3 }),
+      'dh-ao-13a': sub(-0.08, [0.08, 0.06, -0.18], [-0.24, 0, -0.1], 'plate-screws', {
+        fractureStyle: 'transverse',
+      }),
+      'dh-ao-13b': sub(-0.14, [-0.16, 0.08, 0.06], [0.06, 0, 0.22], 'plate-screws', {
+        primaryCutOrigin: [0.02, -0.14, 0],
+        primaryCutNormal: [0.76, 0.65, 0],
+        fractureStyle: 'oblique',
+      }),
+      'dh-ao-13c': sub(-0.04, [0.12, 0.04, -0.1], [-0.14, 0.08, -0.16], 'plate-screws', {
+        comminution: 1,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.05, -0.28, 0],
+            normal: [-0.98, 0.16, 0],
+            displacement: [-0.16, -0.06, -0.1],
+            rotation: [-0.14, 0, 0.2],
+            label: 'Intercondylar Split',
+          },
+        ],
+      }),
     },
   },
 
@@ -273,7 +352,19 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'rh-mason-1': sub(0.55, [0.03, -0.02, 0], [0, 0, 0.03], 'none'),
       'rh-mason-2': sub(0.55, [0.14, -0.08, 0.06], [0.08, 0, -0.16], 'cannulated-screws'),
       'rh-mason-3': sub(0.55, [0.22, -0.16, 0.1], [0.14, 0.18, -0.28], 'arthroplasty', { comminution: 3 }),
-      'rh-mason-4': sub(0.55, [0.34, -0.24, -0.28], [0.24, 0.14, -0.34], 'arthroplasty', { comminution: 2 }),
+      'rh-mason-4': sub(0.55, [-0.24, 0.24, -0.46], [-0.2, 0.14, 0.12], 'arthroplasty', {
+        comminution: 2,
+        proximalDisplacement: [-0.14, -0.08, 0.16],
+        proximalRotation: [0.18, 0, -0.2],
+        jointDislocations: [
+          {
+            meshMatch: 'ulna',
+            displacement: [-0.22, 0.28, -0.48],
+            rotation: [-0.2, 0.14, 0.12],
+            jointLabel: 'Elbow Dislocation',
+          },
+        ],
+      }),
     },
   },
 
@@ -307,7 +398,19 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'olec-mayo-1': sub(0.18, [0, -0.03, 0], [0.03, 0, 0], 'none'),
       'olec-mayo-2a': sub(0.18, [0, -0.28, 0.08], [0.18, 0, 0], 'tension-band'),
       'olec-mayo-2b': sub(0.18, [0, -0.32, 0.1], [0.2, 0, 0.08], 'plate-screws', { comminution: 3 }),
-      'olec-mayo-3': sub(0.18, [0, -0.44, -0.26], [0.32, 0, 0.12], 'plate-screws', { comminution: 2 }),
+      'olec-mayo-3': sub(0.18, [0, -0.14, 0.44], [-0.18, 0, 0.06], 'plate-screws', {
+        comminution: 2,
+        proximalDisplacement: [0, 0.2, -0.18],
+        proximalRotation: [-0.24, 0, 0],
+        jointDislocations: [
+          {
+            meshMatch: 'radius',
+            displacement: [-0.04, -0.12, 0.46],
+            rotation: [-0.16, 0, 0.04],
+            jointLabel: 'Ant. Elbow Disloc.',
+          },
+        ],
+      }),
     },
   },
 
@@ -354,20 +457,30 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           rotation: [0, 0, -0.18],
         },
       }),
-      'fa-monteggia': sub(0.48, [0.16, 0.1, 0.22], [0.12, 0, 0.2], 'plate-screws', {
-        fractureAngleZ: 0.35,
-        fractureStyle: 'oblique',
+      'fa-monteggia': sub(0.48, [-0.12, 0.1, 0.36], [0.26, 0, 0.1], 'plate-screws', {
+        primaryIntactDislocation: true,
+        primaryPivotY: -1.35,
+        dislocationLabel: 'Radial Head Disloc.',
         companionFracture: {
           meshMatch: 'ulna',
-          fracturePlaneY: 0.35,
+          fracturePlaneY: 0.42,
           fractureAngleZ: 0.25,
-          displacement: [0.14, 0.08, 0.18],
-          rotation: [0.16, 0, 0.22],
+          displacement: [0.06, 0.06, 0.24],
+          rotation: [0.22, 0, 0.16],
         },
       }),
-      'fa-galeazzi': sub(-0.58, [-0.18, 0.12, 0.08], [0.06, 0, -0.24], 'plate-screws', {
+      'fa-galeazzi': sub(-0.58, [0.16, 0.12, 0.08], [0.06, 0, -0.22], 'plate-screws', {
         fractureAngleZ: -0.32,
         fractureStyle: 'oblique',
+        jointDislocations: [
+          {
+            meshMatch: 'ulna',
+            displacement: [0.14, -0.06, -0.32],
+            rotation: [-0.18, 0, -0.12],
+            pivotY: 1.25,
+            jointLabel: 'DRUJ Dislocation',
+          },
+        ],
         deformingForces: [
           {
             label: 'Pronator quadratus (ulnar pull)',
@@ -379,8 +492,8 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'fa-nightstick': sub(-0.1, [-0.04, 0.02, 0], [0, 0, -0.05], 'none', {
-        fractureStyle: 'transverse',
+      'fa-nightstick': sub(-0.1, [0, 0, 0], [0, 0, 0], 'none', {
+        primaryIntactDislocation: true,
         companionFracture: {
           meshMatch: 'ulna',
           fracturePlaneY: -0.12,
@@ -458,10 +571,23 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'dr-barton': sub(-1.04, [-0.04, 0.12, 0.22], [0.3, 0, 0.06], 'plate-screws', {
+      'dr-barton': sub(-1.04, [-0.04, 0.14, 0.28], [0.28, 0, 0.06], 'plate-screws', {
         fractureAngleZ: -0.38,
         fractureStyle: 'oblique',
         intraArticularSplit: true,
+        jointDislocations: [
+          {
+            meshMatch: 'scaphoid',
+            displacement: [-0.04, 0.2, 0.36],
+            rotation: [0.24, 0, 0.06],
+            jointLabel: 'Carpal Subluxation',
+          },
+          {
+            meshMatch: 'lunate',
+            displacement: [-0.04, 0.2, 0.36],
+            rotation: [0.24, 0, 0.06],
+          },
+        ],
         deformingForces: [
           {
             label: 'Volar shear (radiocarpal subluxation)',
@@ -576,9 +702,71 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'body', text: 'Vertebral Body', position: [-0.85, 0.92, 0], tone: 'anatomy' },
     ],
     subtypes: {
-      compression: sub(0.04, [0, 0.14, 0.04], [0.18, 0, 0], 'none'),
-      burst: sub(0.04, [0, 0.2, -0.18], [0.12, 0, 0], 'plate-screws', { comminution: 4 }),
-      chance: sub(0.04, [0, -0.22, -0.12], [0.32, 0, 0], 'plate-screws', {
+      compression: sub(-0.18, [0, 0, 0], [0, 0, 0], 'none', {
+        wedgeCompression: 0.44,
+        jointDislocations: [
+          {
+            meshMatch: 't12',
+            displacement: [0, -0.1, 0.07],
+            rotation: [0.16, 0, 0],
+            jointLabel: 'Anterior Wedge Collapse',
+          },
+          {
+            meshMatch: 't11',
+            displacement: [0, -0.12, 0.18],
+            rotation: [0.16, 0, 0],
+          },
+        ],
+      }),
+      burst: sub(-0.22, [0, -0.02, -0.04], [0, 0, 0], 'plate-screws', {
+        primaryCutOrigin: [0, -0.22, 0.16],
+        primaryCutNormal: [0, 0.08, 0.99],
+        fractureStyle: 'butterfly',
+        comminution: 2,
+        proximalDisplacement: [0, -0.18, 0.12],
+        proximalRotation: [0.12, 0, 0],
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0, -0.2, 0.0],
+            normal: [0, 0.44, 0.9],
+            displacement: [0, -0.06, -0.34],
+            rotation: [-0.14, 0, 0],
+            label: 'Retropulsed Fragment',
+          },
+        ],
+        jointDislocations: [
+          {
+            meshMatch: 't12',
+            displacement: [0, -0.14, 0.02],
+            rotation: [0.06, 0, 0],
+          },
+          {
+            meshMatch: 't11',
+            displacement: [0, -0.14, 0.04],
+            rotation: [0.06, 0, 0],
+          },
+        ],
+      }),
+      chance: sub(-0.34, [0, -0.04, -0.02], [0, 0, 0], 'plate-screws', {
+        primaryCutOrigin: [0, -0.34, 0.1],
+        primaryCutNormal: [0, 0.99, 0.06],
+        fractureStyle: 'transverse',
+        proximalDisplacement: [0, 0.18, 0.06],
+        proximalRotation: [0.28, 0, 0],
+        jointDislocations: [
+          {
+            meshMatch: 't12',
+            displacement: [0, 0.24, 0.2],
+            rotation: [0.28, 0, 0],
+            jointLabel: 'Posterior Gapping',
+          },
+          {
+            meshMatch: 't11',
+            displacement: [0, 0.28, 0.36],
+            rotation: [0.28, 0, 0],
+          },
+        ],
         deformingForces: [
           {
             label: 'Flexion-distraction (posterior tension)',
@@ -590,8 +778,25 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'fracture-dislocation': sub(0.04, [0.16, -0.16, -0.34], [0.38, 0.18, 0.1], 'plate-screws', {
+      'fracture-dislocation': sub(-0.26, [0.06, -0.04, -0.08], [0.06, 0.04, 0.04], 'plate-screws', {
+        primaryCutOrigin: [0, -0.26, 0],
+        primaryCutNormal: [0.2, 0.95, 0.24],
         comminution: 2,
+        proximalDisplacement: [-0.28, -0.06, 0.46],
+        proximalRotation: [0.16, 0.14, 0.08],
+        jointDislocations: [
+          {
+            meshMatch: 't12',
+            displacement: [-0.32, -0.06, 0.5],
+            rotation: [0.16, 0.14, 0.1],
+            jointLabel: 'Spinal Dislocation',
+          },
+          {
+            meshMatch: 't11',
+            displacement: [-0.34, -0.06, 0.54],
+            rotation: [0.16, 0.14, 0.1],
+          },
+        ],
         deformingForces: [
           {
             label: 'Translational shear force',
@@ -603,7 +808,22 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'cervical-facet': sub(0.04, [0.12, 0.04, 0.28], [0.28, 0.24, 0], 'plate-screws'),
+      'cervical-facet': sub(0.0, [0, 0, 0], [0, 0, 0], 'plate-screws', {
+        primaryIntactDislocation: true,
+        jointDislocations: [
+          {
+            meshMatch: 't12',
+            displacement: [0.06, -0.04, 0.46],
+            rotation: [0.24, 0.12, 0],
+            jointLabel: 'Facet Dislocation',
+          },
+          {
+            meshMatch: 't11',
+            displacement: [0.08, -0.04, 0.56],
+            rotation: [0.24, 0.12, 0],
+          },
+        ],
+      }),
     },
   },
 
@@ -638,7 +858,20 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'si', text: 'SI Joint', position: [-0.46, 0.48, -0.42], tone: 'anatomy' },
     ],
     subtypes: {
-      'lc-1': sub(-0.5, [-0.14, 0.04, -0.06], [0, -0.08, 0], 'none', {
+      'lc-1': sub(-0.56, [0.16, 0.05, -0.08], [0, 0.16, 0.08], 'none', {
+        primaryCutOrigin: [-0.56, -0.56, 0.24],
+        primaryCutNormal: [-0.8, 0.46, -0.38],
+        fractureStyle: 'oblique',
+        proximalDisplacement: [0.08, 0, 0.05],
+        proximalRotation: [0, 0.1, 0],
+        companionFracture: {
+          meshMatch: 'sacrum',
+          fracturePlaneY: 0.0,
+          fracturePlaneX: -0.32,
+          fractureAngleZ: -1.48,
+          displacement: [0.06, 0, 0.04],
+          rotation: [0, 0.06, 0],
+        },
         deformingForces: [
           {
             label: 'Lateral compression (internal rotation)',
@@ -650,10 +883,23 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'lc-2': sub(-0.5, [-0.26, 0.08, -0.12], [0, -0.22, 0.08], 'plate-screws', {
+      'lc-2': sub(0.36, [0.2, 0.06, 0.16], [0, 0.22, -0.08], 'plate-screws', {
+        primaryCutOrigin: [-0.94, 0.36, -0.14],
+        primaryCutNormal: [0.76, 0.36, -0.54],
+        fractureStyle: 'oblique',
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [-0.56, -0.56, 0.24],
+            normal: [0.8, -0.46, 0.38],
+            displacement: [0.18, 0.04, -0.1],
+            rotation: [0, 0.2, 0.08],
+            label: 'Pubic Rami Fx',
+          },
+        ],
         deformingForces: [
           {
-            label: 'Lateral compression (iliac wing)',
+            label: 'Lateral compression (iliac wing crescent)',
             shortLabel: 'Lat. Compression',
             origin: [-1.28, 0.37, 0.21],
             direction: [0.78, -0.06, 0.14],
@@ -662,11 +908,65 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'lc-3': sub(-0.5, [0.32, 0.12, 0.16], [0, 0.26, -0.1], 'ex-fix', { comminution: 2 }),
-      'apc-1-2': sub(-0.5, [0.34, 0, 0.12], [0, 0.24, 0], 'plate-screws'),
-      'apc-3': sub(-0.5, [0.56, 0.08, 0.22], [0, 0.42, -0.08], 'ex-fix'),
-      'vs-cm': sub(-0.5, [0.22, 0.46, -0.18], [0.1, 0.14, 0.22], 'ex-fix', {
-        comminution: 2,
+      'lc-3': sub(0.36, [0.22, 0.08, 0.18], [0, 0.26, -0.08], 'ex-fix', {
+        primaryCutOrigin: [-0.94, 0.36, -0.14],
+        primaryCutNormal: [0.76, 0.36, -0.54],
+        comminution: 1,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [-0.56, -0.56, 0.24],
+            normal: [0.8, -0.46, 0.38],
+            displacement: [0.18, 0.04, -0.1],
+            rotation: [0, 0.22, 0.08],
+            label: 'Pubic Rami Fx',
+          },
+        ],
+        jointDislocations: [
+          {
+            meshMatch: 'left_hip',
+            displacement: [0.34, 0.04, -0.14],
+            rotation: [0, 0.32, 0],
+            jointLabel: 'Windswept Open-Book',
+          },
+        ],
+      }),
+      'apc-1-2': sub(0, [-0.28, 0, -0.1], [0, -0.24, 0], 'plate-screws', {
+        primaryIntactDislocation: true,
+        dislocationLabel: 'Symphysis Diastasis',
+        jointDislocations: [
+          {
+            meshMatch: 'left_hip',
+            displacement: [0.14, 0, -0.05],
+            rotation: [0, 0.12, 0],
+          },
+        ],
+      }),
+      'apc-3': sub(0, [-0.44, 0.04, -0.18], [0, -0.38, 0.06], 'ex-fix', {
+        primaryIntactDislocation: true,
+        jointDislocations: [
+          {
+            meshMatch: 'left_hip',
+            displacement: [0.32, 0.02, -0.12],
+            rotation: [0, 0.28, -0.04],
+            jointLabel: 'SI / Symphysis Disloc.',
+          },
+        ],
+      }),
+      'vs-cm': sub(-0.56, [-0.14, 0.32, -0.12], [0.06, -0.1, 0.08], 'ex-fix', {
+        primaryCutOrigin: [-0.56, -0.56, 0.24],
+        primaryCutNormal: [-0.8, 0.46, -0.38],
+        proximalDisplacement: [-0.18, 0.5, -0.18],
+        proximalRotation: [0.06, -0.14, 0.1],
+        dislocationLabel: 'SI Joint Vertical Shear',
+        companionFracture: {
+          meshMatch: 'sacrum',
+          fracturePlaneY: 0.0,
+          fracturePlaneX: -0.32,
+          fractureAngleZ: -1.5,
+          displacement: [-0.1, 0.36, -0.1],
+          rotation: [0.04, -0.08, 0.06],
+        },
         deformingForces: [
           {
             label: 'Vertical shear (cephalad migration)',
@@ -674,7 +974,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
             origin: [-0.82, -0.66, 0.04],
             direction: [-0.14, 0.82, -0.12],
             kind: 'pull',
-            attachTo: 'distal',
+            attachTo: 'proximal',
           },
         ],
       }),
@@ -706,8 +1006,23 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'dome', text: 'Acetabular Dome', position: [-0.22, 0.48, 0.18], tone: 'anatomy' },
     ],
     subtypes: {
-      'posterior-wall': sub(-0.14, [0.18, 0.08, -0.24], [0.1, 0.16, 0], 'plate-screws'),
-      'anterior-column': sub(-0.14, [-0.14, 0.1, 0.22], [-0.12, -0.14, 0], 'plate-screws', {
+      'posterior-wall': sub(0.12, [-0.14, 0.18, -0.34], [0.14, 0.2, 0], 'plate-screws', {
+        primaryCutOrigin: [-0.08, 0.12, -0.18],
+        primaryCutNormal: [0.18, 0.14, 0.97],
+        fractureStyle: 'oblique',
+        jointDislocations: [
+          {
+            meshMatch: 'femoral_head',
+            displacement: [-0.38, 0.54, -0.84],
+            rotation: [-0.24, 0.28, 0.18],
+            jointLabel: 'Post. Hip Disloc.',
+          },
+        ],
+      }),
+      'anterior-column': sub(0.18, [0.18, 0.1, 0.28], [-0.12, -0.18, 0.06], 'plate-screws', {
+        primaryCutOrigin: [0.06, 0.18, 0.16],
+        primaryCutNormal: [-0.32, 0.24, -0.91],
+        fractureStyle: 'oblique',
         deformingForces: [
           {
             label: 'Anterior column shear',
@@ -719,9 +1034,49 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      transverse: sub(-0.14, [0.12, 0.18, 0], [0, 0, -0.16], 'plate-screws'),
-      'associated-both-column': sub(-0.14, [0.28, 0.24, -0.12], [0.12, 0.2, -0.2], 'plate-screws', { comminution: 3 }),
-      'transverse-pw-t-type': sub(-0.14, [0.24, 0.22, -0.22], [0.18, 0.16, -0.14], 'plate-screws', { comminution: 2 }),
+      transverse: sub(0.16, [0.16, 0.16, 0], [0, 0, -0.18], 'plate-screws', {
+        primaryCutOrigin: [0, 0.16, 0],
+        primaryCutNormal: [-0.14, 0.99, 0.06],
+        fractureStyle: 'transverse',
+      }),
+      'associated-both-column': sub(0.58, [-0.14, 0.12, -0.22], [0.12, 0.18, -0.14], 'plate-screws', {
+        primaryCutOrigin: [-0.05, 0.58, 0],
+        primaryCutNormal: [0.14, 0.98, 0.08],
+        comminution: 2,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.04, 0.08, 0.04],
+            normal: [0.2, 0.08, 0.97],
+            displacement: [0.22, 0.1, 0.24],
+            rotation: [-0.1, -0.14, 0.1],
+            label: 'Anterior Column',
+          },
+        ],
+      }),
+      'transverse-pw-t-type': sub(0.16, [0.14, 0.14, 0.12], [0.08, -0.1, -0.12], 'plate-screws', {
+        primaryCutOrigin: [0, 0.16, 0],
+        primaryCutNormal: [-0.12, 0.99, 0.06],
+        comminution: 1,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.08, -0.12, -0.02],
+            normal: [0.16, -0.08, -0.98],
+            displacement: [-0.16, 0.18, -0.32],
+            rotation: [0.14, 0.18, 0],
+            label: 'Post. Wall / T-Stem',
+          },
+        ],
+        jointDislocations: [
+          {
+            meshMatch: 'femoral_head',
+            displacement: [-0.34, 0.56, -0.76],
+            rotation: [-0.22, 0.24, 0.16],
+            jointLabel: 'Hip Fx-Disloc.',
+          },
+        ],
+      }),
     },
   },
 
@@ -830,21 +1185,33 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'lt', text: 'Lesser Trochanter', position: [-0.14, -0.26, -0.08], tone: 'anatomy' },
     ],
     subtypes: {
-      'stable-31a1': sub(0.24, [-0.05, 0.08, 0], [0, 0.08, 0.08], 'plate-screws', {
+      'stable-31a1': sub(0.22, [-0.05, 0.09, 0], [0, 0.08, 0.1], 'plate-screws', {
         fracturePlaneX: -0.34,
-        fractureAngleZ: 0.68,
+        fractureAngleZ: -0.82,
         fractureStyle: 'oblique',
       }),
-      'unstable-31a2': sub(0.24, [-0.14, 0.24, 0.06], [0.08, 0.16, 0.2], 'im-nail', {
+      'unstable-31a2': sub(0.22, [-0.12, 0.24, 0.06], [0.06, 0.16, 0.24], 'im-nail', {
         fracturePlaneX: -0.34,
-        fractureAngleZ: 0.72,
+        fractureAngleZ: -0.84,
         fractureStyle: 'butterfly',
-        comminution: 3,
+        comminution: 1,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [-0.22, -0.14, -0.04],
+            normal: [0.74, 0.62, -0.26],
+            displacement: [0.16, 0.24, 0.18],
+            rotation: [0.22, 0.1, -0.16],
+            label: 'Lesser Trochanter Fx',
+          },
+        ],
       }),
-      'reverse-obliquity-31a3': sub(0.16, [0.2, 0.22, 0.06], [0.06, 0.1, -0.22], 'im-nail', {
+      'reverse-obliquity-31a3': sub(0.1, [0.24, 0.22, 0.05], [0.06, 0.1, -0.2], 'im-nail', {
         fracturePlaneX: -0.34,
-        fractureAngleZ: -0.62,
+        fractureAngleZ: 0.78,
         fractureStyle: 'oblique',
+        proximalDisplacement: [-0.08, 0.06, 0],
+        proximalRotation: [0, 0, 0.16],
         deformingForces: [
           {
             label: 'Abductors (pull proximal fragment)',
@@ -864,11 +1231,13 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'subtroch-extension': sub(-0.22, [-0.16, 0.28, 0.12], [0.18, 0.12, 0.22], 'im-nail', {
-        fracturePlaneX: -0.36,
-        fractureAngleZ: 0.35,
+      'subtroch-extension': sub(-0.44, [0.18, 0.26, -0.06], [0.08, 0.1, -0.16], 'im-nail', {
+        fracturePlaneX: -0.32,
+        fractureAngleZ: -0.36,
         fractureStyle: 'spiral',
-        comminution: 3,
+        comminution: 1,
+        proximalDisplacement: [-0.1, 0.08, 0.18],
+        proximalRotation: [0.34, -0.18, 0.24],
       }),
     },
   },
@@ -954,26 +1323,48 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'pop', text: 'Popliteal a.', position: [0.24, 0.25, -0.54], tone: 'risk' },
     ],
     subtypes: {
-      'schatzker-1': sub(0.24, [-0.1, -0.05, 0], [0, 0, 0.12], 'cannulated-screws', {
-        intraArticularSplit: true,
-        fractureAngleZ: 0.75,
+      'schatzker-1': sub(0.16, [-0.14, -0.08, 0], [0, 0, 0.14], 'cannulated-screws', {
+        primaryCutOrigin: [-0.08, 0.16, 0],
+        primaryCutNormal: [0.7, -0.71, 0],
         fractureStyle: 'oblique',
       }),
-      'schatzker-2': sub(0.24, [-0.14, -0.12, 0], [0, 0, 0.16], 'plate-screws', {
-        intraArticularSplit: true,
-        comminution: 2,
-        fractureAngleZ: 0.72,
+      'schatzker-2': sub(0.16, [-0.16, -0.1, 0], [0, 0, 0.16], 'plate-screws', {
+        primaryCutOrigin: [-0.08, 0.16, 0],
+        primaryCutNormal: [0.7, -0.71, 0],
+        fractureStyle: 'impacted',
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [-0.02, 0.26, 0],
+            normal: [-0.58, 0.81, 0],
+            displacement: [-0.06, -0.18, 0],
+            rotation: [0.06, 0, 0.12],
+            label: 'Depressed Articular Surface',
+          },
+        ],
+      }),
+      'schatzker-3': sub(0.26, [-0.02, -0.18, 0], [0, 0, 0.04], 'plate-screws', {
+        primaryCutOrigin: [-0.02, 0.26, 0],
+        primaryCutNormal: [0.56, -0.83, 0],
         fractureStyle: 'impacted',
       }),
-      'schatzker-3': sub(0.26, [-0.04, -0.12, 0], [0, 0, 0.04], 'plate-screws', {
-        fractureAngleZ: 0.45,
-        fractureStyle: 'impacted',
-        comminution: 1,
-      }),
-      'schatzker-4': sub(0.22, [0.14, -0.14, 0.04], [0, 0, -0.18], 'plate-screws', {
-        intraArticularSplit: true,
-        fractureAngleZ: -0.78,
+      'schatzker-4': sub(0.16, [0.16, -0.14, 0.04], [0, 0, -0.18], 'plate-screws', {
+        primaryCutOrigin: [0.08, 0.16, 0],
+        primaryCutNormal: [-0.7, -0.71, 0],
         fractureStyle: 'oblique',
+        jointDislocations: [
+          {
+            meshMatch: 'distal_femur',
+            displacement: [0.22, -0.14, -0.06],
+            rotation: [0, 0, -0.14],
+            jointLabel: 'Medial Knee Sublux.',
+          },
+          {
+            meshMatch: 'patella',
+            displacement: [0.22, -0.14, -0.04],
+            rotation: [0, 0, -0.12],
+          },
+        ],
         deformingForces: [
           {
             label: 'Varus / axial impaction (medial plateau)',
@@ -985,10 +1376,20 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'schatzker-5': sub(0.18, [0.12, -0.14, 0.05], [0.06, 0, -0.14], 'plate-screws', {
-        intraArticularSplit: true,
-        comminution: 3,
+      'schatzker-5': sub(0.16, [-0.14, -0.1, 0], [0, 0, 0.14], 'plate-screws', {
+        primaryCutOrigin: [-0.08, 0.16, 0],
+        primaryCutNormal: [0.7, -0.71, 0],
         fractureStyle: 'butterfly',
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [0.08, 0.16, 0],
+            normal: [0.7, 0.71, 0],
+            displacement: [0.14, -0.12, 0.04],
+            rotation: [0, 0, -0.16],
+            label: 'Medial Condyle Fx',
+          },
+        ],
         deformingForces: [
           {
             label: 'Bicondylar axial impaction',
@@ -1000,10 +1401,21 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'schatzker-6': sub(-0.04, [0.16, -0.2, 0.08], [0.12, 0, -0.2], 'ex-fix', {
-        intraArticularSplit: true,
-        comminution: 4,
+      'schatzker-6': sub(-0.06, [0.12, 0.12, 0.06], [0.08, 0, -0.16], 'ex-fix', {
+        comminution: 2,
         fractureStyle: 'butterfly',
+        proximalDisplacement: [0.06, -0.08, 0],
+        proximalRotation: [0, 0, -0.12],
+        extraFragments: [
+          {
+            from: 'proximal',
+            origin: [-0.02, 0.2, 0],
+            normal: [-0.96, 0.28, 0],
+            displacement: [-0.16, -0.12, 0.04],
+            rotation: [0.06, 0, 0.18],
+            label: 'Lateral Plateau Split',
+          },
+        ],
         deformingForces: [
           {
             label: 'High-energy axial impaction',
@@ -1164,7 +1576,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fractureAngleZ: -0.58,
         fractureStyle: 'spiral',
       }),
-      'weber-b-unstable': sub(-0.54, [-0.14, 0.04, -0.08], [0.06, 0.2, 0.18], 'plate-screws', {
+      'weber-b-unstable': sub(-0.54, [-0.18, 0.04, -0.08], [0.06, 0.2, 0.18], 'plate-screws', {
         fractureAngleZ: -0.62,
         fractureStyle: 'spiral',
         companionFracture: {
@@ -1174,8 +1586,21 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           displacement: [0.09, -0.06, 0.02],
           rotation: [0, 0, -0.14],
         },
+        jointDislocations: [
+          {
+            meshMatch: 'talus',
+            displacement: [-0.22, -0.04, -0.12],
+            rotation: [0.06, -0.14, 0.12],
+            jointLabel: 'Lateral Talar Shift',
+          },
+          {
+            meshMatch: 'calcaneus',
+            displacement: [-0.22, -0.04, -0.12],
+            rotation: [0.06, -0.14, 0.12],
+          },
+        ],
       }),
-      'weber-c': sub(0.18, [-0.18, 0.08, -0.1], [0.08, 0.22, 0.22], 'plate-screws', {
+      'weber-c': sub(0.18, [-0.24, 0.08, -0.1], [0.08, 0.22, 0.22], 'plate-screws', {
         fractureAngleZ: -0.52,
         fractureStyle: 'oblique',
         companionFracture: {
@@ -1185,8 +1610,21 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           displacement: [0.12, -0.07, 0.02],
           rotation: [0, 0, -0.18],
         },
+        jointDislocations: [
+          {
+            meshMatch: 'talus',
+            displacement: [-0.28, -0.04, -0.16],
+            rotation: [0.08, -0.18, 0.15],
+            jointLabel: 'Talar Shift / Diastasis',
+          },
+          {
+            meshMatch: 'calcaneus',
+            displacement: [-0.28, -0.04, -0.16],
+            rotation: [0.08, -0.18, 0.15],
+          },
+        ],
       }),
-      maisonneuve: sub(0.92, [-0.16, 0.06, -0.08], [0.06, 0.22, 0.2], 'cannulated-screws', {
+      maisonneuve: sub(0.92, [-0.22, 0.06, -0.08], [0.06, 0.22, 0.2], 'cannulated-screws', {
         fractureAngleZ: -0.56,
         fractureStyle: 'spiral',
         companionFracture: {
@@ -1196,6 +1634,19 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           displacement: [0.1, -0.06, 0.02],
           rotation: [0, 0, -0.16],
         },
+        jointDislocations: [
+          {
+            meshMatch: 'talus',
+            displacement: [-0.26, -0.04, -0.14],
+            rotation: [0.06, -0.16, 0.14],
+            jointLabel: 'Syndesmotic Diastasis',
+          },
+          {
+            meshMatch: 'calcaneus',
+            displacement: [-0.26, -0.04, -0.14],
+            rotation: [0.06, -0.16, 0.14],
+          },
+        ],
       }),
     },
   },
@@ -1203,10 +1654,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
   'adult-calcaneus': {
     archetype: 'calcaneus',
     cameraViews: {
-      orbit: { pos: [-3.8, -0.45, 0.38], target: [0, -0.82, -0.15] },
-      ap: { pos: [0, -0.55, 4.1] },
-      lateral: { pos: [-4.0, -0.74, -0.12] },
-      oblique: { pos: [-2.9, 0.25, 2.7] },
+      orbit: { pos: [-2.35, -0.42, 0.85], target: [0.06, -0.78, -0.14] },
+      ap: { pos: [0.06, -0.68, 2.55], target: [0.06, -0.78, -0.14] },
+      lateral: { pos: [-2.55, -0.72, -0.14], target: [0.06, -0.78, -0.14] },
+      oblique: { pos: [-2.0, -0.3, 1.65], target: [0.06, -0.78, -0.14] },
     },
     neurovascular: [
       {
@@ -1230,8 +1681,25 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'bohler', text: "Böhler's Angle", position: [0.14, -0.48, -0.22], tone: 'fracture' },
     ],
     subtypes: {
-      'sanders-1': sub(-0.84, [0.02, -0.04, 0], [0, 0, 0.04], 'none'),
-      'sanders-2': sub(-0.84, [0.1, -0.12, -0.06], [0, 0, 0.14], 'plate-screws', {
+      'sanders-1': sub(-0.84, [-0.02, 0.02, -0.02], [0, 0, 0.02], 'none', {
+        primaryCutOrigin: [0.12, -0.84, -0.16],
+        primaryCutNormal: [0.56, 0.56, 0.61],
+        fractureStyle: 'oblique',
+      }),
+      'sanders-2': sub(-0.84, [-0.1, 0.08, -0.08], [-0.14, 0, 0.12], 'plate-screws', {
+        primaryCutOrigin: [0.12, -0.84, -0.16],
+        primaryCutNormal: [0.56, 0.56, 0.61],
+        fractureStyle: 'oblique',
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.0, -0.68, -0.14],
+            normal: [-0.28, 0.94, 0.18],
+            displacement: [-0.08, -0.18, 0.02],
+            rotation: [0.22, 0, -0.12],
+            label: 'Depressed Post. Facet',
+          },
+        ],
         deformingForces: [
           {
             label: 'Achilles tendon pull',
@@ -1251,8 +1719,28 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'sanders-3': sub(-0.84, [0.14, -0.16, -0.08], [0.08, 0, 0.2], 'plate-screws', {
-        comminution: 2,
+      'sanders-3': sub(-0.84, [-0.12, 0.1, -0.1], [-0.18, 0, 0.16], 'plate-screws', {
+        primaryCutOrigin: [0.12, -0.84, -0.16],
+        primaryCutNormal: [0.56, 0.56, 0.61],
+        fractureStyle: 'butterfly',
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.0, -0.68, -0.14],
+            normal: [-0.28, 0.94, 0.18],
+            displacement: [-0.04, -0.22, 0.02],
+            rotation: [0.26, 0, -0.1],
+            label: 'Depressed Post. Facet',
+          },
+          {
+            from: 'distal',
+            origin: [-0.1, -0.86, -0.18],
+            normal: [-0.94, 0.24, 0.24],
+            displacement: [-0.18, -0.08, -0.04],
+            rotation: [0.1, -0.12, 0.22],
+            label: 'Lateral Wall Blowout',
+          },
+        ],
         deformingForces: [
           {
             label: 'Achilles tendon pull',
@@ -1272,8 +1760,36 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'sanders-4': sub(-0.84, [0.18, -0.22, -0.1], [0.12, 0.1, 0.26], 'plate-screws', {
-        comminution: 4,
+      'sanders-4': sub(-0.84, [-0.16, 0.12, -0.12], [-0.22, 0.08, 0.2], 'plate-screws', {
+        primaryCutOrigin: [0.12, -0.84, -0.16],
+        primaryCutNormal: [0.56, 0.56, 0.61],
+        comminution: 2,
+        extraFragments: [
+          {
+            from: 'distal',
+            origin: [0.0, -0.68, -0.14],
+            normal: [-0.28, 0.94, 0.18],
+            displacement: [-0.04, -0.24, 0.02],
+            rotation: [0.3, 0, -0.14],
+            label: 'Depressed Post. Facet',
+          },
+          {
+            from: 'distal',
+            origin: [-0.1, -0.86, -0.18],
+            normal: [-0.94, 0.24, 0.24],
+            displacement: [-0.22, -0.1, -0.06],
+            rotation: [0.12, -0.14, 0.26],
+            label: 'Lateral Wall Blowout',
+          },
+          {
+            from: 'proximal',
+            origin: [0.04, -0.82, 0.12],
+            normal: [-0.18, 0.14, 0.97],
+            displacement: [-0.06, -0.08, 0.14],
+            rotation: [0.14, 0, -0.12],
+            label: 'Anterior Process Fx',
+          },
+        ],
         deformingForces: [
           {
             label: 'Achilles tendon pull',
@@ -1293,7 +1809,24 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'tongue-type': sub(-0.84, [0.08, 0.18, -0.16], [-0.28, 0, 0.08], 'cannulated-screws'),
+      'tongue-type': sub(-0.78, [0.02, -0.02, 0.02], [0, 0, 0], 'cannulated-screws', {
+        primaryCutOrigin: [0.1, -0.78, -0.26],
+        primaryCutNormal: [0, 0.94, -0.34],
+        fractureStyle: 'oblique',
+        proximalDisplacement: [0, 0.22, -0.18],
+        proximalRotation: [-0.36, 0, 0],
+        dislocationLabel: 'Achilles Tongue Pull',
+        deformingForces: [
+          {
+            label: 'Achilles tendon pull (superior tongue)',
+            shortLabel: 'Achilles ↑',
+            origin: [0.1, -0.7, -0.68],
+            direction: [0, 0.82, -0.28],
+            kind: 'pull',
+            attachTo: 'proximal',
+          },
+        ],
+      }),
     },
   },
 
@@ -1564,7 +2097,21 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       'me-minimal': sub(0.0, [-0.06, -0.06, 0], [0, 0, 0.05], 'none'),
       'me-displaced': sub(0.0, [-0.22, -0.22, 0.04], [0, 0, 0.18], 'cannulated-screws'),
       'me-incarcerated': sub(0.0, [0.06, -0.38, 0.08], [0, 0, 0.34], 'cannulated-screws'),
-      'me-dislocation': sub(0.0, [-0.34, -0.28, -0.24], [-0.22, 0, 0.28], 'cannulated-screws'),
+      'me-dislocation': sub(0.0, [0.12, -0.26, -0.18], [-0.18, 0, 0.22], 'cannulated-screws', {
+        jointDislocations: [
+          {
+            meshMatch: 'ulna',
+            displacement: [-0.32, 0.36, -0.52],
+            rotation: [-0.22, 0.12, 0.14],
+            jointLabel: 'Elbow Dislocation',
+          },
+          {
+            meshMatch: 'radius',
+            displacement: [-0.32, 0.36, -0.52],
+            rotation: [-0.22, 0.12, 0.14],
+          },
+        ],
+      }),
     },
   },
 
@@ -1618,14 +2165,16 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           rotation: [0, 0, -0.18],
         },
       }),
-      'peds-fa-monteggia': sub(0.45, [0.16, 0.1, 0.22], [0.12, 0, 0.18], 'plate-screws', {
-        fractureStyle: 'oblique',
+      'peds-fa-monteggia': sub(0.45, [-0.12, 0.1, 0.36], [0.24, 0, 0.1], 'plate-screws', {
+        primaryIntactDislocation: true,
+        primaryPivotY: -1.35,
+        dislocationLabel: 'Radial Head Disloc.',
         companionFracture: {
           meshMatch: 'ulna',
-          fracturePlaneY: 0.32,
+          fracturePlaneY: 0.38,
           fractureAngleZ: 0.22,
-          displacement: [0.14, 0.08, 0.18],
-          rotation: [0.14, 0, 0.2],
+          displacement: [0.06, 0.06, 0.24],
+          rotation: [0.2, 0, 0.14],
         },
       }),
     },

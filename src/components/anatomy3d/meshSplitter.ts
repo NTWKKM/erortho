@@ -104,11 +104,12 @@ function fractureJitter(
  * every cut segment fans cleanly to the centroid with outward-facing normals
  * (proximalCap faces -planeNormal; distalCap faces +planeNormal).
  */
-function buildEndCaps(
+function buildEndCaps3D(
   segs: number[],
   cutCenter: THREE.Vector3,
   normalX: number,
   normalY: number,
+  normalZ: number,
   jaggedness: number,
 ): { proximalCap: THREE.BufferGeometry; distalCap: THREE.BufferGeometry } {
   const proxCap: MeshAccumulator = { pos: [], norm: [], uv: [] };
@@ -121,20 +122,33 @@ function buildEndCaps(
     };
   }
 
-  // Orthonormal tangent basis on the cut plane:
-  // planeNormal = (-sinA, cosA, 0) -> uAxis = (cosA, sinA, 0), vAxis = (0, 0, 1)
-  const uX = normalY;
-  const uY = -normalX;
+  // Orthonormal right-handed tangent basis (uAxis, vAxis) on the 3D cut plane
+  // such that uAxis x vAxis = normal.
+  const refX = Math.abs(normalZ) < 0.9 ? 0 : 1;
+  const refY = 0;
+  const refZ = Math.abs(normalZ) < 0.9 ? 1 : 0;
+
+  let uX = refY * normalZ - refZ * normalY;
+  let uY = refZ * normalX - refX * normalZ;
+  let uZ = refX * normalY - refY * normalX;
+  const uLen = Math.hypot(uX, uY, uZ) || 1;
+  uX /= uLen;
+  uY /= uLen;
+  uZ /= uLen;
+
+  const vX = normalY * uZ - normalZ * uY;
+  const vY = normalZ * uX - normalX * uZ;
+  const vZ = normalX * uY - normalY * uX;
 
   // Slight organic recession/relief at the cancellous center so the interior reads textured
   const centerRelief = Math.min(0.018, jaggedness * 0.45);
   const proxCenterX = cutCenter.x + normalX * centerRelief;
   const proxCenterY = cutCenter.y + normalY * centerRelief;
-  const proxCenterZ = cutCenter.z;
+  const proxCenterZ = cutCenter.z + normalZ * centerRelief;
 
   const distCenterX = cutCenter.x - normalX * centerRelief;
   const distCenterY = cutCenter.y - normalY * centerRelief;
-  const distCenterZ = cutCenter.z;
+  const distCenterZ = cutCenter.z - normalZ * centerRelief;
 
   const uvScale = 2.4;
 
@@ -153,15 +167,14 @@ function buildEndCaps(
     const dy2 = y2 - cutCenter.y;
     const dz2 = z2 - cutCenter.z;
 
-    // Skip degenerate micro-segments
     const segLenSq = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1);
     if (segLenSq < 1e-9) continue;
 
     // 2D signed area in cut plane (u, v) to guarantee consistent outward winding
-    const u1 = dx1 * uX + dy1 * uY;
-    const v1 = dz1;
-    const u2 = dx2 * uX + dy2 * uY;
-    const v2 = dz2;
+    const u1 = dx1 * uX + dy1 * uY + dz1 * uZ;
+    const v1 = dx1 * vX + dy1 * vY + dz1 * vZ;
+    const u2 = dx2 * uX + dy2 * uY + dz2 * uZ;
+    const v2 = dx2 * vX + dy2 * vY + dz2 * vZ;
     const cross2d = u1 * v2 - v1 * u2;
     if (Math.abs(cross2d) < 1e-8) continue;
 
@@ -178,34 +191,70 @@ function buildEndCaps(
     const bU = (cross2d > 0 ? u2 : u1) * uvScale + 0.5;
     const bV = (cross2d > 0 ? v2 : v1) * uvScale + 0.5;
 
-    // Distal cap faces +planeNormal (normalX, normalY, 0): winding (center, a, b)
+    // Distal cap faces +planeNormal: winding (center, a, b)
     const dC: Vertex = {
       px: distCenterX,
       py: distCenterY,
       pz: distCenterZ,
       nx: normalX,
       ny: normalY,
-      nz: 0,
+      nz: normalZ,
       u: 0.5,
       v: 0.5,
     };
-    const dA: Vertex = { px: aX, py: aY, pz: aZ, nx: normalX, ny: normalY, nz: 0, u: aU, v: aV };
-    const dB: Vertex = { px: bX, py: bY, pz: bZ, nx: normalX, ny: normalY, nz: 0, u: bU, v: bV };
+    const dA: Vertex = {
+      px: aX,
+      py: aY,
+      pz: aZ,
+      nx: normalX,
+      ny: normalY,
+      nz: normalZ,
+      u: aU,
+      v: aV,
+    };
+    const dB: Vertex = {
+      px: bX,
+      py: bY,
+      pz: bZ,
+      nx: normalX,
+      ny: normalY,
+      nz: normalZ,
+      u: bU,
+      v: bV,
+    };
     pushTri(distCap, dC, dA, dB);
 
-    // Proximal cap faces -planeNormal (-normalX, -normalY, 0): reversed winding (center, b, a)
+    // Proximal cap faces -planeNormal: reversed winding (center, b, a)
     const pC: Vertex = {
       px: proxCenterX,
       py: proxCenterY,
       pz: proxCenterZ,
       nx: -normalX,
       ny: -normalY,
-      nz: 0,
+      nz: -normalZ,
       u: 0.5,
       v: 0.5,
     };
-    const pA: Vertex = { px: aX, py: aY, pz: aZ, nx: -normalX, ny: -normalY, nz: 0, u: aU, v: aV };
-    const pB: Vertex = { px: bX, py: bY, pz: bZ, nx: -normalX, ny: -normalY, nz: 0, u: bU, v: bV };
+    const pA: Vertex = {
+      px: aX,
+      py: aY,
+      pz: aZ,
+      nx: -normalX,
+      ny: -normalY,
+      nz: -normalZ,
+      u: aU,
+      v: aV,
+    };
+    const pB: Vertex = {
+      px: bX,
+      py: bY,
+      pz: bZ,
+      nx: -normalX,
+      ny: -normalY,
+      nz: -normalZ,
+      u: bU,
+      v: bV,
+    };
     pushTri(proxCap, pC, pB, pA);
   }
 
@@ -216,18 +265,17 @@ function buildEndCaps(
 }
 
 /**
- * Splits a BufferGeometry along an oblique (and optionally jagged/serrated) fracture plane:
- *   signedDist(x, y, z) = (y - planeY) * cos(angleZ) - (x - planeX) * sin(angleZ) + jitter(x, y, z)
+ * Splits a BufferGeometry along an arbitrary 3D fracture plane defined by (origin, normal):
+ *   signedDist(x, y, z) = dot(p - origin, normalize(normal)) + jitter(x, y, z)
  *
  * Triangles with signedDist >= 0 go into `proximal`; triangles with signedDist < 0
- * go into `distal`. Straddling triangles are cleanly subdivided preserving winding
- * order, interpolated normals, and UVs, and optional solid end-caps close both halves.
+ * go into `distal`. Supports coronal, sagittal, transverse, and 3D oblique fracture cuts.
  */
-export function splitGeometryByPlane(
+export function splitGeometryByPlane3D(
   source: THREE.BufferGeometry,
-  planeY: number,
-  angleZ = 0,
-  options: SplitPlaneOptions = {},
+  origin: [number, number, number],
+  normal: [number, number, number],
+  options: Omit<SplitPlaneOptions, 'planeX'> = {},
 ): SplitMeshResult {
   const posAttr = source.getAttribute('position');
   if (!posAttr || posAttr.count === 0) {
@@ -237,7 +285,7 @@ export function splitGeometryByPlane(
       proximalCap: new THREE.BufferGeometry(),
       distalCap: new THREE.BufferGeometry(),
       cutSegments: new Float32Array(0),
-      cutCenter: new THREE.Vector3(options.planeX ?? 0, planeY, 0),
+      cutCenter: new THREE.Vector3(origin[0], origin[1], origin[2]),
     };
   }
 
@@ -249,21 +297,21 @@ export function splitGeometryByPlane(
   const uvAttr = source.getAttribute('uv');
   const indexAttr = source.getIndex();
 
-  const planeX = options.planeX ?? 0;
+  const [ox, oy, oz] = origin;
+  const nLen = Math.hypot(normal[0], normal[1], normal[2]) || 1;
+  const normalX = normal[0] / nLen;
+  const normalY = normal[1] / nLen;
+  const normalZ = normal[2] / nLen;
+
   const jaggedness = options.jaggedness ?? 0;
   const jaggedFreq = options.jaggedFreq ?? 1.0;
   const seed = options.seed ?? 1.37;
   const shouldBuildCaps = options.buildCaps ?? true;
 
-  const cosA = Math.cos(angleZ);
-  const sinA = Math.sin(angleZ);
-  // Plane normal pointing into proximal side: (-sinA, cosA, 0)
-  const normalX = -sinA;
-  const normalY = cosA;
-
   const signedDist = (v: Vertex) =>
-    (v.py - planeY) * cosA -
-    (v.px - planeX) * sinA +
+    (v.px - ox) * normalX +
+    (v.py - oy) * normalY +
+    (v.pz - oz) * normalZ +
     fractureJitter(v.px, v.py, v.pz, jaggedness, jaggedFreq, seed);
 
   const readVertex = (idx: number): Vertex => ({
@@ -332,16 +380,14 @@ export function splitGeometryByPlane(
     const loneAcc = loneIsProx ? prox : dist;
     const pairAcc = loneIsProx ? dist : prox;
 
-    // 1 triangle on the lone side: (a, pAB, pAC)
     pushTri(loneAcc, a, pAB, pAC);
-    // 2 triangles on the pair side: (pAB, b, c) and (pAB, c, pAC)
     pushTri(pairAcc, pAB, b, c);
     pushTri(pairAcc, pAB, c, pAC);
 
     segs.push(pAB.px, pAB.py, pAB.pz, pAC.px, pAC.py, pAC.pz);
   }
 
-  const cutCenter = new THREE.Vector3(planeX, planeY, 0);
+  const cutCenter = new THREE.Vector3(ox, oy, oz);
   if (segs.length >= 6) {
     let sx = 0;
     let sy = 0;
@@ -356,7 +402,7 @@ export function splitGeometryByPlane(
   }
 
   const caps = shouldBuildCaps
-    ? buildEndCaps(segs, cutCenter, normalX, normalY, jaggedness)
+    ? buildEndCaps3D(segs, cutCenter, normalX, normalY, normalZ, jaggedness)
     : {
         proximalCap: new THREE.BufferGeometry(),
         distalCap: new THREE.BufferGeometry(),
@@ -370,6 +416,25 @@ export function splitGeometryByPlane(
     cutSegments: new Float32Array(segs),
     cutCenter,
   };
+}
+
+/**
+ * Splits a BufferGeometry along an oblique XY fracture plane:
+ *   signedDist(x, y, z) = (y - planeY) * cos(angleZ) - (x - planeX) * sin(angleZ) + jitter(x, y, z)
+ */
+export function splitGeometryByPlane(
+  source: THREE.BufferGeometry,
+  planeY: number,
+  angleZ = 0,
+  options: SplitPlaneOptions = {},
+): SplitMeshResult {
+  const planeX = options.planeX ?? 0;
+  return splitGeometryByPlane3D(
+    source,
+    [planeX, planeY, 0],
+    [-Math.sin(angleZ), Math.cos(angleZ), 0],
+    options,
+  );
 }
 
 /**
@@ -481,3 +546,56 @@ export function buildCorticalWedgeGeometry(radius = 0.11, seed = 1): THREE.Buffe
   geo.computeBoundingSphere();
   return geo;
 }
+
+/**
+ * Applies authentic anterior vertebral body wedge compression (AO A1):
+ * Posterior vertebral wall & posterior elements (z <= zHinge) keep 100% height,
+ * while the anterior superior vertebral body (z > zHinge) collapses downward
+ * into a radiographic wedge deformity with subtle anterior cortical buckling.
+ */
+export function deformVertebraWedge(
+  source: THREE.BufferGeometry,
+  compressionRatio = 0.42,
+): THREE.BufferGeometry {
+  const geo = source.clone();
+  const pos = geo.getAttribute('position');
+  if (!pos || pos.count === 0) return geo;
+
+  geo.computeBoundingBox();
+  const box = geo.boundingBox ?? new THREE.Box3();
+  const minY = box.min.y;
+  const maxY = box.max.y;
+  const maxZ = box.max.z;
+  // Vertebral body sits anteriorly (+Z); pedicles/posterior wall sit near z ~ 0
+  const zHinge = 0.05;
+  const zSpan = Math.max(0.2, maxZ - zHinge);
+  const bodyMinY = minY + (maxY - minY) * 0.35;
+  const bodyHeight = Math.max(0.2, maxY - bodyMinY);
+  const ratio = Math.max(0.08, Math.min(0.65, compressionRatio));
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    if (z > zHinge && y > bodyMinY) {
+      const zFrac = Math.min(1, (z - zHinge) / zSpan);
+      const yFrac = Math.min(1, (y - bodyMinY) / bodyHeight);
+      // Superior anterior endplate drops proportionally to anterior lever arm
+      const drop = bodyHeight * ratio * zFrac * yFrac;
+      y -= drop;
+      // Subtle anterior cortical crush bulge near the compressed superior rim
+      const bulge = Math.sin(yFrac * Math.PI) * 0.055 * ratio * zFrac;
+      z += bulge;
+    }
+
+    pos.setXYZ(i, x, y, z);
+  }
+
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+

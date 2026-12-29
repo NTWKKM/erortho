@@ -49,3 +49,34 @@ export function computeFragmentOffset(
     (baseDisplacement[2] * s) || 0,
   ];
 }
+
+/**
+ * Scales joint dislocation translation smoothly with the displacement slider (0..2.0),
+ * damping beyond 100% so dislocated articulating bones stay clearly framed in the viewport.
+ */
+export function computeJointDislocationScale(displacementScale: number): number {
+  const s = clampDisplacementScale(displacementScale);
+  return s <= 1 ? s : 1 + (s - 1) * 0.45;
+}
+
+export function computeJointDislocationTransform(
+  baseDisplacement: readonly [number, number, number],
+  baseRotation: readonly [number, number, number] = [0, 0, 0],
+  displacementScale = 1.0,
+): { offset: [number, number, number]; rotation: [number, number, number] } {
+  const tScale = computeJointDislocationScale(displacementScale);
+  const rScale = computeRotationScale(displacementScale);
+  return {
+    offset: [
+      (baseDisplacement[0] * tScale) || 0,
+      (baseDisplacement[1] * tScale) || 0,
+      (baseDisplacement[2] * tScale) || 0,
+    ],
+    rotation: [
+      (baseRotation[0] * rScale) || 0,
+      (baseRotation[1] * rScale) || 0,
+      (baseRotation[2] * rScale) || 0,
+    ],
+  };
+}
+

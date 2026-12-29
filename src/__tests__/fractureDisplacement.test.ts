@@ -3,6 +3,8 @@ import {
   clampDisplacementScale,
   clampFractureGap,
   computeFragmentOffset,
+  computeJointDislocationScale,
+  computeJointDislocationTransform,
   computeRotationScale,
   MAX_DISPLACEMENT_SCALE,
   MAX_FRACTURE_GAP_WORLD,
@@ -40,5 +42,19 @@ describe('fractureDisplacement', () => {
 
   it('returns exact zero offset when reduced (displacement=0, gap=0)', () => {
     expect(computeFragmentOffset([0.3, -0.2, 0.25], 0.4, 0, 0)).toEqual([0, 0, 0]);
+  });
+
+  it('scales joint dislocation smoothly and snaps cleanly to anatomic reduction at 0%', () => {
+    const reduced = computeJointDislocationTransform([-0.3, 0.35, -0.6], [-0.2, 0.2, 0.1], 0);
+    expect(reduced.offset).toEqual([0, 0, 0]);
+    expect(reduced.rotation).toEqual([0, 0, 0]);
+
+    const mid = computeJointDislocationTransform([-0.3, 0.4, -0.6], [0.2, 0, 0], 0.6);
+    expect(mid.offset[0]).toBeCloseTo(-0.18, 5);
+    expect(mid.offset[1]).toBeCloseTo(0.24, 5);
+    expect(mid.offset[2]).toBeCloseTo(-0.36, 5);
+    expect(mid.rotation[0]).toBeCloseTo(0.12, 5);
+
+    expect(computeJointDislocationScale(2.0)).toBeCloseTo(1.45, 5);
   });
 });
