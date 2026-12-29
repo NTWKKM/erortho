@@ -75,7 +75,7 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 ## ADR-005: Dual Clinical Editorial & PACS Dark Theme via Tailwind v4 CSS Tokens
 
 - **Context:** Clinicians consult the atlas in two starkly different lighting environments: bright daytime treatment bays / outpatient fracture clinics (where high-luminance warm paper reduces glare and aids long-form reading) and darkened PACS radiology workstations / night shifts (where bright white screens ruin scotopic adaptation for reading subtle cortical lines).
-- **Decision:** Define a semantic CSS variable contract in `src/index.css` (`--bg-canvas`, `--bg-surface`, `--text-*`, `--border-*`, `--accent-*`, `--bone-*`, `--status-*`) under `:root` (**Light-First Clinical Editorial**) and `.dark, [data-theme="dark"]` (**PACS Dark Mode**), integrated with Tailwind CSS v4 `@custom-variant dark` and persisted to `localStorage['erortho-theme']`. Meanwhile, keep the radiograph film viewport in `XrayPanel` permanently framed on a true PACS black bezel (`#05080c`) across both themes.
+- **Decision:** Define a semantic CSS variable contract across `src/tokens.css`, `src/base.css`, and `src/index.css` (`--bg-canvas`, `--bg-surface`, `--text-*`, `--border-*`, `--accent-*`, `--bone-*`, `--status-*`) under `:root` (**Minimal Swiss Monochrome Light**) and `.dark, [data-theme="dark"]` (**PACS Dark Mode**), integrated with Tailwind CSS v4 `@custom-variant dark` and persisted to `localStorage['erortho-theme']`. Meanwhile, keep the radiograph film viewport in `XrayPanel` permanently framed on a true PACS black bezel (`#05080c`) across both themes.
 - **Rationale:**
   - Preserves optimal radiograph dynamic range against a dark bezel even when surrounding text cards are in Light Editorial mode.
   - Semantic `--status-*` pairs (`nonop` green, `relative` amber, `op` crimson, `alert` red) automatically adjust contrast ratios across light and dark surfaces without duplicating Tailwind `dark:` classes on every badge.
@@ -97,11 +97,34 @@ Chronological and thematic record of architectural decisions, trade-offs, reject
 
 ---
 
+## ADR-007: Consolidated Sticky Top Bar, Sticky Drawers & Continuous Outline Single-Page Flow
+
+- **Context:** A separate topic masthead row stacked under the global header consumed vertical viewport height above the 3D/X-ray stage, and hiding `Decision` and `Management` behind isolated tabs forced repeated tab switching during bedside evaluation while hiding operative criteria from view.
+- **Decision:** Merge the topic title (`TopicNavBar` trigger showing cohort, full `topic.name`, and region), `Red flags`, `Overview`, and `Orthobullets` into the single sticky `52px` `Header` bar. Move `Red flags` and `Overview` into mutually exclusive sticky drawers directly inside `<header>` (synced via `ResizeObserver` to `--header-height`). Replace `DetailPanel` tabs with a sticky scroll-spy Outline Quicklink bar (`Types`, `Imaging`, `Decision`, `Management`) over one continuous vertical flow with `Imaging` collapsed by default (auto-expanding when clicked from the outline).
+- **Rationale:**
+  - Maximizes above-the-fold vertical height for the 3D + radiograph comparison stage.
+  - Keeps `Red flags` and `Overview` one click away at any scroll depth, while letting clinicians scroll continuously from fracture types directly into `Decision` and `Management`.
+  - Collapsing `Imaging` by default preserves compact vertical rhythm while remaining one click away.
+- **Trade-offs & Consequences:**
+  - Keeping `XrayPanel` mounted while scrolling down required adding `IntersectionObserver` viewport pausing (`Fracture3DScene.setPaused`) so off-screen WebGL scenes stop scheduling `requestAnimationFrame`.
+  - **Rejected Alternatives:** Separate 2-row masthead (redundant vertical chrome); isolated 4-tab view (hides `Decision`/`Management` context); always-expanded `Imaging` wall (pushes `Decision` far down the page).
+
+---
+
+## ADR-008: Deterministic Gustilo-Anderson Open Fracture & CDC Tetanus Prophylaxis Engine
+
+- **Context:** Open fractures in the ED require rapid, error-resistant weight-based antimicrobial selection (accounting for Gustilo grade, pediatric vs. adult dosing, severe beta-lactam allergy, MRSA risk, water/soil contamination, and obesity) alongside CDC tetanus/TIG prophylaxis.
+- **Decision:** Implement `src/utils/openFractureEngine.ts` as a pure, stateless engine surfaced via `src/components/OpenFractureModal.tsx`, decoupled from fracture-topic schemas and validated with unit tests (`src/__tests__/openFractureEngine.test.ts`). Compare clinical thresholds (`>= 120 kg`, `> 100 kg` Gentamicin AdjBW caveat) against unrounded `clampRawWeightKg`, preserve fractional input weights to `0.1 kg`, round small pediatric doses via `roundPediatricMg`, enforce EAST Type III stop rules (`48–72 h post-injury OR 24 h post-soft-tissue coverage, whichever occurs first`), add HIV/severe immunodeficiency TIG overrides, and gate actionable dosing rows when weight input is cleared or invalid.
+- **Rationale:** Prevents silent underdosing/overdosing edge cases (e.g., 4 kg infant rounding, 90 kg adolescent capping, 119.96 kg rounding across the 120 kg Cefazolin threshold, and duplicate Metronidazole with Clindamycin) while keeping zero backend or network dependencies.
+- **Trade-offs & Consequences:** Height and sex are not collected in the modal, so exact Ideal/Adjusted Body Weight (IBW/AdjBW) cannot be computed; the engine instead surfaces an explicit AdjBW dosing caveat for adult Gentamicin when `weight > 100 kg`.
+
+---
+
 ## Known Constraints & Technical Debt Ledger
 
 1. **Lazy Offline X-ray Caching (`public/sw.js`):** Unvisited `.webp` radiographs are not precached on initial Service Worker install. If strict "100% of films available offline immediately after first load" becomes a requirement, add an optional *"Download All Offline Films (`3.4 MB`)"* background cache warmer button in `Header` rather than blocking initial install.
-2. **Manual Service Worker Cache Version (`CACHE_NAME`):** `public/sw.js` uses a static string (`er-ortho-shell-v3`). Vite's content-hashed `assets/index-*.js` and `index-*.css` update naturally via network-first `index.html` navigations, but changes to unhashed `public/` files (`icon.svg`, `manifest.webmanifest`, or replaced `.webp` filenames) require bumping `CACHE_NAME` or renaming the asset.
+2. **Manual Service Worker Cache Version (`CACHE_NAME`):** `public/sw.js` uses a static string (`er-ortho-shell-v5`). Vite's content-hashed `assets/index-*.js` and `index-*.css` update naturally via network-first `index.html` navigations, but changes to unhashed `public/` files (`icon.svg`, `manifest.webmanifest`, or replaced `.webp` filenames) require bumping `CACHE_NAME` or renaming the asset.
 3. **URL Deep-Linking / History State:** `App.tsx` stores `selectedId` and `patientGroup` purely in React `useState` without syncing to URL hash/query parameters (e.g., `#topic=adult-distal-radius`). Adding lightweight hash synchronization would allow clinicians to bookmark or share direct links to specific fracture topics or subtypes while preserving static GitHub Pages compatibility.
 4. **`@types/node` Omission in `tsconfig.json`:** `tsconfig.json` targets browser DOM types exclusively (`"types": ["vite/client"]`), so `src/__tests__/dataIntegrity.test.ts` uses three `// @ts-expect-error` annotations on `node:fs`, `node:path`, and `node:url` imports so `tsc --noEmit` succeeds without polluting browser globals with Node types. Splitting a `tsconfig.test.json` (or adding `@types/node` scoped solely to test configs) would remove those suppressions cleanly.
 5. **Global Subtype ID Namespace:** `SUBTYPE_XRAYS` merges all three cohort maps into a single `Record<string, XrayImage[]>`. While pediatric subtypes are prefixed (`peds-clav-*`, `peds-dr-*`), several adult subtypes use shorter classification slugs (`compression`, `burst`, `mason-1`). Adding a uniqueness assertion on `subtype.id` across all topics in `dataIntegrity.test.ts` will guard against accidental key collisions as new topics are added.
-6. **Three.js Bundle Chunk Splitting:** The production build currently emits one `~1.29 MB` JS bundle (`gzip ~341 KB`) containing React, clinical datasets, and `three`. Configuring Rollup `manualChunks` (or lazy `import()`) for `three` will improve initial parse/cache efficiency on mobile devices.
+6. **Three.js Bundle Chunk Splitting:** The production build currently emits one `~1.54 MB` JS bundle (`gzip ~409 KB`) containing React, clinical datasets, and `three`. Configuring Rollup `manualChunks` (or lazy `import()`) for `three` will improve initial parse/cache efficiency on mobile devices.

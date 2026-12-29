@@ -14,14 +14,15 @@ Living domain dictionary and entity relationship contract for **ER Ortho Trauma 
 
 ## 2. Bounded Contexts
 
-The codebase separates into four cohesive domain contexts that communicate solely through typed IDs (`FractureId`, `subtype.id`):
+The codebase separates into five cohesive domain contexts that communicate solely through typed IDs (`FractureId`, `subtype.id`):
 
 | Bounded Context | Primary Modules | Responsibility |
 | :--- | :--- | :--- |
-| **1. Cohort & Topic Navigation** | `TopicNavBar.tsx`, `Header.tsx`, `App.tsx` | Maps `PatientGroup` (`adult`/`pediatric`), region filters, horizontal topic pills, and search queries (bone, eponym, classification) to a canonical `FractureId`. |
-| **2. Clinical Knowledge Base** | `src/types/fracture.ts`, `src/data/*.ts` | Authoritative static repository of the **29 `FractureTopic` aggregates** and **133 `FractureSubtype` entities**, encapsulating red flags, radiographic parameters, indications, and ER protocols. |
-| **3. Dual-Modality 3D & Radiograph Atlas** | `src/components/XrayPanel.tsx`, `src/components/anatomy3d/*`, `src/data/xrays/*`, `public/xrays/*`, `public/models/anatomy/*` | Pairs hybrid Three.js Living Anatomy 3D models (`Fracture3DViewer` — real BodyParts3D `.glb` bone & arterial meshes with runtime fracture plane-splitting for Pilot archetypes + procedural fallback for all 19 archetypes; Bone / Cutaway / X-ray, deforming forces, neurovascular callouts, reduction & fixation preview) with curated local WebP radiographs (`XrayImage`) per subtype across `compare` (default), `3d`, and `xray` modes. |
+| **1. Cohort, Navigation & Layout** | `Header.tsx`, `TopicNavBar.tsx`, `DetailPanel.tsx`, `App.tsx` | Consolidates the active fracture title, `⌘K` cross-cohort search/picker, `Red flags` & `Overview` sticky drawers, and a sticky scroll-spy Outline Quicklink bar over a continuous single-page flow (`Types → Imaging [collapsible] → Decision → Management`). |
+| **2. Clinical Knowledge Base** | `src/types/fracture.ts`, `src/data/*.ts`, `src/data/quickActions.ts` | Authoritative static repository of the **29 `FractureTopic` aggregates**, **133 `FractureSubtype` entities**, and ER quick actions (`splint`, `nvCheck`, `erPearl`, `consultTrigger`). |
+| **3. Dual-Modality 3D & Radiograph Atlas** | `src/components/XrayPanel.tsx`, `src/components/anatomy3d/*`, `src/data/xrays/*`, `public/xrays/*`, `public/models/anatomy/*` | Pairs hybrid Three.js Living Anatomy 3D models (`Fracture3DViewer` — all **19/19** real BodyParts3D 4.0 `.glb` bone & arterial meshes with runtime multi-plane fracture splitting, force vectors, joint dislocations, `IntersectionObserver` viewport pausing, and procedural fallback parity) with curated local WebP radiographs (`XrayImage`) per subtype across `compare` (default), `3d`, and `xray` modes. |
 | **4. Bedside Decision Triage** | `src/utils/decisionEngine.ts`, `src/components/DecisionChecker.tsx` | Evaluates clinician-checked findings (`DecisionCriterion`) via strict clinical precedence rules to yield an actionable `DecisionEvaluation`. |
+| **5. Open Fracture Antimicrobial & Tetanus Prophylaxis** | `src/utils/openFractureEngine.ts`, `src/components/OpenFractureModal.tsx` | Pure deterministic Gustilo-Anderson (I–IIIC) antibiotic dosing (adult & pediatric, allergy/contamination/MRSA/obesity AdjBW caveats) and CDC tetanus/TIG prophylaxis (including HIV/severe immunodeficiency override). |
 
 ---
 
@@ -40,7 +41,11 @@ Use these exact terms across code identifiers, props, tests, and documentation�
 - **`FractureId`** — Closed union of **29** kebab-case topic identifiers prefixed by cohort (`adult-*` or `peds-*`), enumerated at runtime in `ALL_FRACTURE_IDS`.
 - **`FractureTopic`** — Root clinical aggregate for one anatomical fracture site (e.g., `adult-distal-radius`, `peds-supracondylar`). Every topic belongs to exactly one `PatientGroup`.
 - **`FractureSubtype`** — Specific fracture pattern or grade within a topic's `classificationSystem` (e.g., `allman-1-displaced`, `gartland-3`), carrying a `shortLabel` for pill tabs, `defaultManagement` (`'non-operative' | 'operative' | 'depends'`), `diagramKey`, and `keyFeatures`.
-- **`RedFlags`** (`FractureTopic['redFlags']`) — Time-critical ED safety block displayed permanently above tabs: `urgentConsult` triggers, `neurovascularExam` checklist, `compartmentRisk` (`'low' | 'moderate' | 'high'`), and optional `openFxNote`.
+- **`RedFlags`** (`FractureTopic['redFlags']`) — Time-critical ED safety block accessible from any scroll position via the sticky **`Red flags`** drawer inside `Header`: `urgentConsult` triggers, `neurovascularExam` checklist, `compartmentRisk` (`'low' | 'moderate' | 'high'`), and optional `openFxNote`.
+- **`SectionTab`** (`'types' | 'imaging' | 'decision' | 'management'`) — Canonical section IDs used by the sticky scroll-spy Outline Quicklink bar in `DetailPanel`. `Imaging` starts collapsed by default and auto-expands when selected from the outline.
+- **`QuickAction`** (`src/data/quickActions.ts`) — Rapid ER action card metadata per topic (`splint`, `nvCheck`, `erPearl`, `consultTrigger`).
+- **`GustiloGrade`** (`'I' | 'II' | 'IIIA' | 'IIIB' | 'IIIC'`) — Open fracture classification driving antibiotic spectrum, EAST duration rules (`48–72 h post-injury OR 24 h post-soft-tissue coverage, whichever occurs first`), and ER washout guidance in `openFractureEngine.ts`.
+- **`OpenFracturePlan`** — Deterministic output of `evaluateOpenFracturePlan(input)` combining weight-adjusted antibiotic regimens, clinical caveats (allergy, MRSA, freshwater/saltwater/soil contamination, adult Gentamicin AdjBW > 100 kg), and CDC tetanus/TIG recommendations (`severelyImmunocompromised` override).
 - **`RadiographicParameter`** — Quantitative plain-film or CT measurement (`name`, `normalValue`, `acceptableLimit`, `clinicalSignificance`), such as radial inclination, volar tilt, Bohler angle, or Baumann angle.
 
 ### Visual & Radiographic Terms
@@ -85,4 +90,4 @@ Every invariant below is enforced at build/test time by `tsc --noEmit` and `src/
    - Every subtype (`133` total) must map to **`>= 1` valid `.webp` file** on disk under `public/xrays/<fracture-id>/`, strictly `> 2,048` bytes with verified `RIFF....WEBP` binary magic headers and valid `XraySource` attribution.
 3. **Cross-Component Coverage:** Every `FractureId` in `ALL_FRACTURE_IDS` (`29`) and every `subtype.id` (`133`) must have an explicit entry in `FRACTURE_3D_CONFIGS` (`src/components/anatomy3d/fractureConfigs.ts`).
 4. **Decision Balance:** Every topic's `decisionCriteria` must include at least one operative criterion (`'absolute-op'` or `'relative-op'`) and at least one `'non-op-favored'` criterion so `DecisionChecker` never renders a one-sided triage checklist.
-5. **CSS Token Discipline:** Colors for surfaces, borders, bones, and clinical statuses (`--status-nonop`, `--status-relative`, `--status-op`, `--status-alert`) must resolve through CSS custom properties in `src/index.css` so Light Editorial and PACS Dark modes remain visually coherent. Exceptions are intentional dark radiology film viewports (`#05080c` / `#090d12`) and Three.js PBR/shader material colors in `src/components/anatomy3d/materials.ts`.
+5. **CSS Token Discipline:** Colors for surfaces, borders, bones, and clinical statuses (`--status-nonop`, `--status-relative`, `--status-op`, `--status-alert`) must resolve through CSS custom properties in `src/tokens.css`, `src/base.css`, and `src/index.css` so the minimal Swiss monochrome Light theme and PACS Dark mode remain visually coherent. Exceptions are intentional dark radiology film viewports (`#05080c` / `#090d12`) and Three.js PBR/shader material colors in `src/components/anatomy3d/materials.ts`.

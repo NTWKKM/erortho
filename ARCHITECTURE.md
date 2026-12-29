@@ -20,34 +20,41 @@ flowchart TD
     subgraph Core["Domain & Static Knowledge Layer"]
         Types["src/types/fracture.ts<br/>Contracts & ALL_FRACTURE_IDS (29)"]
         Data["src/data/{adultUpper,adultLower,pediatric}.ts<br/>FRACTURE_TOPICS (29 topics, 133 subtypes)"]
+        Quick["src/data/quickActions.ts<br/>ER Quick Actions"]
         XrayMeta["src/data/xrays/*.ts<br/>SUBTYPE_XRAYS -> /xrays/.../*.webp"]
         Engine["src/utils/decisionEngine.ts<br/>evaluateDecision()"]
+        OpenFxEngine["src/utils/openFractureEngine.ts<br/>evaluateOpenFracturePlan()"]
     end
 
     subgraph UI["Presentation Layer (React 19 + Three.js + CSS Custom Properties)"]
-        App["src/App.tsx<br/>Root State: isDark, patientGroup, selectedId"]
-        Header["Header.tsx<br/>Omnibox Search + Theme Toggle"]
-        TopNav["TopicNavBar.tsx<br/>Adult/Pediatric Toggle + Region Filters + Topic Pills"]
-        Detail["DetailPanel.tsx<br/>Topic Header + RedFlagsBanner + 4 Section Tabs"]
-        XrayPanel["XrayPanel.tsx<br/>Compare (default) / 3D / X-ray + Fullscreen Modals"]
-        Anatomy3D["anatomy3d/Fracture3DViewer.tsx<br/>Three.js PBR Scene · Bone / Cutaway / X-ray · Fixation"]
-        Tabs["ImagingSection · DecisionChecker · ManagementSection"]
+        App["src/App.tsx<br/>Root State: isDark, patientGroup, selectedId, openFxModal"]
+        Header["Header.tsx<br/>Sticky Top Bar + --header-height + Red flags/Overview Drawers"]
+        TopNav["TopicNavBar.tsx<br/>Primary Topic Title & ⌘K Popover Picker"]
+        Detail["DetailPanel.tsx<br/>Sticky Scroll-Spy Outline + Continuous Flow"]
+        XrayPanel["XrayPanel.tsx<br/>Compare (default) / 3D / X-ray + Fullscreen & Lightbox"]
+        Anatomy3D["anatomy3d/Fracture3DViewer.tsx<br/>Three.js PBR · Multi-Plane Splits · Force Vectors · rAF Pause"]
+        Sections["Collapsible Imaging · DecisionChecker · ManagementSection"]
+        OpenFxModal["OpenFractureModal.tsx<br/>Gustilo-Anderson I–IIIC & CDC Tetanus Guide"]
     end
 
     HTML --> App
     Types --> Data
+    Types --> Quick
     Types --> XrayMeta
     Types --> Engine
     Data --> App
+    Quick --> Data
     App --> Header
-    App --> TopNav
     App --> Detail
+    App --> OpenFxModal
+    Header --> TopNav
     Detail --> XrayMeta
     Detail --> XrayPanel
-    Detail --> Tabs
+    Detail --> Sections
     XrayPanel --> Anatomy3D
     XrayPanel --> Assets
-    Tabs --> Engine
+    Sections --> Engine
+    OpenFxModal --> OpenFxEngine
 ```
 
 ---
@@ -57,17 +64,19 @@ flowchart TD
 | Layer / Path | Key Exports | Responsibility & Boundary Seam |
 | :--- | :--- | :--- |
 | **Contracts**<br/>`src/types/fracture.ts` | `FractureId`, `ALL_FRACTURE_IDS`, `FractureTopic`, `FractureSubtype`, `XrayImage`, `DecisionCriterion` | Pure TypeScript types plus the runtime `ALL_FRACTURE_IDS` tuple. Zero runtime imports. Single source of truth for schema shape. |
-| **Decision Engine**<br/>`src/utils/decisionEngine.ts` | `evaluateDecision`, `DecisionEvaluation`, `DecisionRecommendation` | Pure, stateless function `(criteria, checkedIds) => DecisionEvaluation`. Zero React or DOM imports; unit-tested in isolation. |
-| **Fracture Knowledge Base**<br/>`src/data/index.ts`<br/>`src/data/{adultUpper,adultLower,pediatric}.ts` | `FRACTURE_TOPICS`, `getFractureById` | Concatenates cohort arrays (`9 + 10 + 10 = 29` topics) and provides `O(N)` ID lookup. Read-only data modules importing only `src/types/fracture.ts`. |
+| **Decision & Dosing Engines**<br/>`src/utils/{decisionEngine,openFractureEngine}.ts` | `evaluateDecision`, `evaluateOpenFracturePlan`, `clampWeightKg` | Pure, stateless clinical engines. Zero React or DOM imports; unit-tested in isolation (`clampRawWeightKg` drives threshold comparisons while `roundPediatricMg` rounds small pediatric doses). |
+| **3D Math & Sync Utils**<br/>`src/utils/{forceArrowMath,fractureDisplacement,xrayCameraSync,viewMode}.ts` | Vector math, displacement, camera sync & view-mode helpers | Pure utilities decoupling 3D geometry math and camera alignment from React components. |
+| **Fracture Knowledge Base**<br/>`src/data/index.ts`<br/>`src/data/{adultUpper,adultLower,pediatric,quickActions}.ts` | `FRACTURE_TOPICS`, `getFractureById`, `QUICK_ACTIONS` | Concatenates cohort arrays (`9 + 10 + 10 = 29` topics) with ER quick actions and provides `O(N)` ID lookup. Read-only data modules importing only `src/types/fracture.ts`. |
 | **Radiograph Registry**<br/>`src/data/xrays/index.ts`<br/>`src/data/xrays/{adultUpper,adultLower,pediatric}Xrays.ts` | `SUBTYPE_XRAYS`, `getSubtypeXrays` | Maps `subtype.id` to `XrayImage[]` metadata (relative `/xrays/...` paths, captions, views, licensing). Decoupled from `FractureTopic` objects so clinical text edits and film curation stay modular. |
-| **App Shell & State**<br/>`src/main.tsx`, `src/App.tsx`, `src/index.css` | `App` | Mounts React root, registers `sw.js` in `PROD`, syncs `erortho-theme` with `document.documentElement` (`.dark` & `[data-theme="dark"]`), and coordinates `patientGroup` and `selectedId` in a full-width single-column workspace (`max-w-[1440px]`). |
-| **Global Header & Utilities**<br/>`src/components/Header.tsx` | `Header` | Single sticky `52px` top bar composing the wordmark, unified `TopicNavBar` picker popover, quiet `Open Fx` guide button, and Light / PACS Dark switcher. |
-| **Unified Topic Picker Popover**<br/>`src/components/TopicNavBar.tsx` | `TopicNavBar` | Compact `⌘K` popover button replacing the legacy multi-row pill strip and inline search bar. Contains live cross-cohort search, `Adult (19)` / `Pediatric (10)` toggle, region filter tabs, and a 2-column topic list. |
-| **Topic Workspace & Clinical Sections**<br/>`src/components/{DetailPanel,RedFlagsBanner,ImagingSection,DecisionChecker,ManagementSection}.tsx` | `DetailPanel` | Single-row compact masthead with collapsible `Red flags` checklist and `Overview` drawer, four minimalist tabs (`Types`, `Imaging`, `Decision`, `Management`), 100% full-width `XrayPanel` stage with collapsible subtype `Key points`, and progressive disclosure toggles (`Notes`, `Rationale`). |
-| **Visual Comparison & Lightbox**<br/>`src/components/XrayPanel.tsx` | `XrayPanel` | Manages `compare` (default when `xrays.length > 0`) / `3d` / `xray` mode state, multi-film view pills, subpath-safe asset URL resolution (`resolveAssetUrl`), loading/error states with external source fallback, a fullscreen 3D modal, and a keyboard-accessible (`Escape`, `ArrowLeft`, `ArrowRight`) 1×/2× fullscreen radiology lightbox. |
-| **Three.js Living Anatomy Subsystem**<br/>`src/components/anatomy3d/*` | `Fracture3DViewer`, `Fracture3DScene`, `FRACTURE_3D_CONFIGS`, `getFracture3DConfig`, `buildBoneAssembly`, `loadAnatomicalArchetype`, `buildRealBoneAssembly`, `splitGeometryByPlane`, `buildFixationHardware`, `createAnatomyMaterials` | Pure Three.js PBR engine (`three` + `@types/three`) rendering real **BodyParts3D 4.0** `.glb` bone & arterial meshes (`public/models/anatomy/*.glb` across all 19 `BoneArchetype` assemblies, sliced at runtime via `meshSplitter.ts`) with instant procedural fallback across all 29 topics / 133 subtypes offline. Supports Living Motion (idle sway, arterial pulse, oscillating deforming-force vectors), Camera Presets (`3D`, `AP`, `Lat`, `Obl`), Render Modes (`Bone`, `Cutaway`, `X-ray` Fresnel shader), Neurovascular 3D callouts, and `Reduce & Fix` implant preview. |
-| **PWA & Static Assets**<br/>`public/{sw.js,manifest.webmanifest,icon.svg,ATTRIBUTION.md,xrays/**,models/anatomy/**}` | Static HTTP assets | Offline-capable Web App Manifest, Service Worker (`er-ortho-shell-v4`), 29 topic folders containing 198 `.webp` radiographs (`3.37 MB`), and all 19 real-anatomy `.glb` models (`2.1 MB` total, CC BY 4.0). |
-| **Verification & CI/CD**<br/>`src/__tests__/*`, `.github/workflows/deploy-pages.yml` | Vitest suites & GitHub Actions workflow | Automated validation of decision logic, schema completeness, explicit 3D config coverage (29 topics / 133 subtypes), and binary WebP asset integrity prior to every GitHub Pages deployment. |
+| **App Shell & State**<br/>`src/main.tsx`, `src/App.tsx`, `src/{tokens,base,index}.css` | `App` | Mounts React root, registers `sw.js` in `PROD`, syncs `erortho-theme` with `document.documentElement` (`.dark` & `[data-theme="dark"]`), and coordinates `patientGroup`, `selectedId`, and `isOpenFxModalOpen` in a full-width single-column workspace (`max-w-[1440px]`). |
+| **Consolidated Sticky Top Bar**<br/>`src/components/Header.tsx` | `Header` | Single sticky `52px` top bar housing the wordmark, `TopicNavBar` primary title/picker, `Red flags`, `Overview`, `Orthobullets` link, `Open Fx` button, and Light / PACS Dark toggle. Observes its own height with `ResizeObserver` to publish `--header-height` on `document.documentElement`, and renders sticky `Red flags` / `Overview` drawers underneath (`Escape` ignores foreground modal dialogs). |
+| **Unified Topic Picker Popover**<br/>`src/components/TopicNavBar.tsx` | `TopicNavBar` | Trigger doubles as the primary topic heading (`Adult`/`Peds`, full `topic.name`, `topic.region` on `lg+`, `⌘K`). Opens a popover with live cross-cohort search, `Adult (19)` / `Pediatric (10)` toggle, region filters, and a 2-column topic list with keyboard focus restoration. |
+| **Continuous Single-Page Workspace**<br/>`src/components/{DetailPanel,RedFlagsBanner,ImagingSection,DecisionChecker,ManagementSection,ERQuickView}.tsx` | `DetailPanel` | Renders an `sr-only` topic `<h2>`, a sticky scroll-spy Outline Quicklink `<nav>` anchored to `--header-height` (shared `getScrollOffset()` helper + `prefers-reduced-motion`), and continuous vertical flow: **`Types`** (full-width `XrayPanel` + collapsible `Key points`) → **collapsible `Imaging`** (collapsed by default, auto-expands on outline click) → **`Decision`** → **`Management`**. |
+| **Open Fracture Modal**<br/>`src/components/OpenFractureModal.tsx` | `OpenFractureModal` | Accessible modal dialog (focus trap/restore, `Escape`, decimal weight input gated on valid positive weight) rendering Gustilo-Anderson I–IIIC regimens and CDC tetanus/TIG comparison tables synced to `initialPatientGroup`. |
+| **Visual Comparison & Lightbox**<br/>`src/components/XrayPanel.tsx` | `XrayPanel` | Manages `compare` (default when `xrays.length > 0`) / `3d` / `xray` mode state keeping a single mounted `Fracture3DViewer` instance across layout and CSS fullscreen transitions, passes `hasXray` for accurate WebGL fallback text, and provides a keyboard-accessible (`Escape`, `ArrowLeft`, `ArrowRight`) 1×/2× fullscreen radiology lightbox. |
+| **Three.js Living Anatomy Subsystem**<br/>`src/components/anatomy3d/*` | `Fracture3DViewer`, `Fracture3DScene`, `FRACTURE_3D_CONFIGS`, `buildBoneAssembly`, `loadAnatomicalArchetype`, `buildRealBoneAssembly`, `splitGeometryByPlane`, `buildFixationHardware`, `buildForceArrows`, `createAnatomyMaterials` | Pure Three.js PBR engine rendering all **19/19** real **BodyParts3D 4.0** `.glb` assemblies (`public/models/anatomy/*.glb`) with multi-plane runtime splitting (closed-loop 2D end caps with holes in `meshSplitter.ts`), force vectors, joint dislocations, `IntersectionObserver` viewport pausing (`setPaused`), `PMREM` render-target disposal, WebGL context-restoration recovery, and procedural fallback parity (`primaryIntactDislocation`, `proximalPivot`, `dislocatedCompanions` in `boneGeometry.ts`). |
+| **PWA & Static Assets**<br/>`public/{sw.js,manifest.webmanifest,icon.svg,ATTRIBUTION.md,xrays/**,models/anatomy/**}` | Static HTTP assets | Offline-capable Web App Manifest, Service Worker (`er-ortho-shell-v5`), 29 topic folders containing 198 `.webp` radiographs (`3.37 MB`), and all 19 real-anatomy `.glb` models (`2.1 MB` total, CC BY 4.0). |
+| **Verification & CI/CD**<br/>`src/__tests__/*`, `.github/workflows/deploy-pages.yml` | 10 Vitest suites (59 tests) & GitHub Actions workflow | Automated validation of decision logic, open-fracture dosing, schema completeness, 3D multi-fragment splits, joint dislocations, force arrows, displacement, and binary WebP asset integrity prior to every GitHub Pages deployment. |
 
 ---
 
@@ -99,10 +108,10 @@ src/types/fracture.ts          (Leaf layer: imports nothing)
 ## 4. Key Runtime Flows
 
 ### 4.1 Topic Selection & Cohort Synchronization
-Selection originates from two UI entry points—**`TopicNavBar` pills** (with cohort & region filtering) or **Header search dropdown**—and converges in `App.tsx`:
-1. `handleSelectFracture(id)` (or `handleSelectFromSearch(id, group)`) updates `selectedId` and automatically switches `patientGroup` if the target topic belongs to the other cohort.
+Selection originates from the unified **`TopicNavBar` `⌘K` popover** (cross-cohort search, cohort toggle, and region filters) and converges in `App.tsx`:
+1. `handleSelectFracture(id)` updates `selectedId` and automatically switches `patientGroup` if the target topic belongs to the other cohort.
 2. `handleChangePatientGroup(nextGroup)` preserves `selectedId` if compatible, or falls back to `adult-distal-radius` (Adult) / `peds-supracondylar` (Pediatric).
-3. `DetailPanel` observes `topic.id` via `useEffect`, resetting `subtypeIndex` to `0` and `activeTab` to `'types'`, while `DecisionChecker` resets `checkedIds` to an empty `Set` on `fractureId` change.
+3. `Header` closes any open `Red flags`/`Overview` drawer on `topic.id` change, while `DetailPanel` resets `subtypeIndex` to `0`, `activeSection` to `'types'`, `showImaging` to `false`, and `showKeyPoints` to `false`. `DecisionChecker` resets `checkedIds` to an empty `Set` on `fractureId` change.
 
 ### 4.2 Subtype 3D Living Anatomy & Radiograph Pipeline
 ```mermaid
@@ -136,11 +145,16 @@ sequenceDiagram
 
 ### 4.4 Subpath-Safe Routing & Offline Service Worker (`public/sw.js`)
 - **Relative Base Path:** `vite.config.ts` sets `base: './'`, `index.html` links `./manifest.webmanifest` and `./icon.svg`, and `XrayPanel.resolveAssetUrl()` joins `import.meta.env.BASE_URL` with `/xrays/...` paths so assets resolve identically at `/` (local dev/preview) and `/erortho/` (GitHub Pages).
-- **Service Worker Caching (`er-ortho-shell-v4`):**
+- **Service Worker Caching (`er-ortho-shell-v5`):**
   - Registered only when `import.meta.env.PROD` is true (`src/main.tsx`).
   - **Install / Activate:** Precaches `['./', './index.html', './manifest.webmanifest', './icon.svg']`, deletes older cache versions, and claims clients immediately.
   - **Navigation Requests (`request.mode === 'navigate'`):** **Network-first** with cache update of `./index.html` and offline fallback to cached `./index.html`.
-  - **Same-Origin Static Assets (JS, CSS, `.webp` films):** **Cache-first** with runtime write-through caching on HTTP `200` `basic` responses.
+  - **Same-Origin Static Assets (JS, CSS, `.webp` films, `.glb` models):** **Cache-first** with runtime write-through caching on HTTP `200` `basic` responses.
+
+### 4.5 Open Fracture Prophylaxis Evaluation (`OpenFractureModal` → `openFractureEngine.ts`)
+1. Opening `OpenFx` from `Header` syncs `patientGroup` and default weight (`75 kg` adult / `25 kg` pediatric) inside `OpenFractureModal` via `useEffect` on `isOpen`.
+2. Empty, zero, or negative weights trigger inline `role="alert"` validation and gate actionable IV dosing cards until a valid positive weight is entered.
+3. Valid inputs call `evaluateOpenFracturePlan(input)`, which evaluates clinical thresholds (`>= 120 kg`, `> 100 kg` Gentamicin AdjBW caveat) against unrounded `clampRawWeightKg`, rounds pediatric mg doses via `roundPediatricMg`, enforces allergy/contamination/MRSA/EAST duration rules, and applies CDC tetanus/TIG overrides (`severelyImmunocompromised`).
 
 ---
 

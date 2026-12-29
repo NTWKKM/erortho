@@ -1,6 +1,6 @@
 # ER Ortho Trauma Atlas
 
-Offline-first orthopedic trauma reference and bedside clinical decision-support Progressive Web App (PWA) for emergency department clinicians. Built as a zero-backend static bundle with **29 OrthoBullets-aligned fracture topics** (19 adult, 10 pediatric), **133 fracture subtypes**, bespoke SVG schematics paired with **198 local WebP radiographs** (`3.37 MB`), radiographic alignment limits, ER red flags, and a deterministic operative vs. non-operative decision engine.
+Offline-first orthopedic trauma reference and bedside clinical decision-support Progressive Web App (PWA) for emergency department clinicians. Built as a zero-backend static bundle with **29 OrthoBullets-aligned fracture topics** (19 adult, 10 pediatric), **133 fracture subtypes**, **19 real BodyParts3D 4.0 `.glb` 3D anatomical models** with runtime multi-plane fracture splitting, **198 local WebP radiographs** (`3.37 MB`), radiographic alignment limits, ER red flags, a deterministic operative vs. non-operative decision engine, and a **Gustilo-Anderson Open Fracture & CDC Tetanus Prophylaxis Guide**.
 
 Live deployment target: GitHub Pages (`https://ntwkkm.github.io/erortho/`)
 
@@ -8,12 +8,12 @@ Live deployment target: GitHub Pages (`https://ntwkkm.github.io/erortho/`)
 
 ## Core Capabilities
 
-- **Interactive Anatomical Navigation** — Full-body Anterior/Posterior SVG skeletons for **Adult** and **Pediatric** (highlighting open physes), plus high-detail regional zoom modals (`hand-wrist`, `foot-ankle`, `spine`) and instant keyword search across bones, eponyms, and classification systems.
-- **ER Red Flags & Neurovascular Triage** — Immediate visibility into urgent orthopedic consultation triggers, compartment syndrome risk tier (`low` / `moderate` / `high`), targeted neurovascular exam checklists, and open-fracture protocols.
-- **Dual-Mode Visual Comparison (`XrayPanel`)** — Switch seamlessly between programmatic **SVG** schematics, local **X-ray** films (with multi-view pills, source attribution, and a 1×/2× keyboard-navigable radiology lightbox), and side-by-side **Compare** mode.
-- **Radiographic Alignment Tables** — Standard views, special projections, CT/MRI indications, normal parameter values, and acceptable post-reduction / non-operative limits.
+- **Consolidated Sticky Top Bar & `⌘K` Topic Picker** — Single-row sticky header combining the active fracture title/picker (`Adult`/`Peds`, full topic name, region, live cross-cohort search across bones, eponyms, and classifications), `Red flags` & `Overview` sticky drawers (with `Escape` dismissal and foreground-modal guard), `Orthobullets` reference link, `Open Fx` guide trigger, and theme toggle.
+- **Continuous Single-Page Flow with Sticky Outline Quicklinks** — Scroll-spy outline bar (`Types`, collapsible `Imaging`, `Decision`, `Management`) anchored dynamically to `--header-height` via `ResizeObserver` with `prefers-reduced-motion` support; `Imaging` starts collapsed and auto-expands when selected from the outline.
+- **Three.js 3D Living Anatomy & Dual-Mode Comparison (`XrayPanel`)** — Real BodyParts3D 4.0 `.glb` bone and arterial meshes across all 19 bone archetypes with runtime multi-plane mesh splitting (closed-loop 2D end caps with holes), force vectors, joint dislocations, `Bone` / `Cutaway` / `X-ray` modes, `Reduce & Fix` implant preview, viewport-aware `IntersectionObserver` loop pausing, procedural fallback parity, and side-by-side comparison with **198 local WebP radiographs** (plus fullscreen 3D and 1×/2× keyboard-navigable lightbox).
+- **Gustilo-Anderson Open Fracture Guide (`OpenFractureModal`)** — Weight-based adult and pediatric antibiotic dosing (Types I–IIIC, allergy/contamination/MRSA/obesity AdjBW caveats, unrounded threshold checks with `roundPediatricMg`), plus CDC tetanus/TIG prophylaxis including HIV/severe immunodeficiency overrides.
 - **Deterministic Decision Checker** — Real-time bedside evaluation prioritizing `absolute-op` > `relative-op` > `non-op-favored` clinical and radiographic findings with transparent rationales.
-- **Dual Clinical Themes & Offline PWA** — Light-first Clinical Editorial palette (`#f8f7f4`) and high-contrast **PACS Dark Mode** (`#0b0f14`), backed by a precached app shell and runtime same-origin asset caching via `public/sw.js`.
+- **Dual Clinical Themes & Offline PWA** — Minimal Swiss monochrome light theme (`#f8f7f4`) and high-contrast **PACS Dark Mode** (`#0b0f14`), backed by a precached app shell (`er-ortho-shell-v5`) and runtime same-origin asset caching via `public/sw.js`.
 
 ---
 
@@ -54,27 +54,49 @@ pnpm preview
 
 ```text
 erortho/
-├── index.html                  # App entry HTML, theme-color meta, PWA manifest link
+├── index.html                        # App entry HTML, theme-color meta, PWA manifest link
+├── scripts/
+│   └── extract-anatomy-glb.mjs       # BodyParts3D 4.0 .glb extraction & normalization script
 ├── public/
-│   ├── icon.svg                # App vector icon (maskable PWA icon)
-│   ├── manifest.webmanifest    # Standalone PWA manifest (relative ./ scope)
-│   ├── sw.js                   # Service Worker (er-ortho-shell-v3 cache)
-│   └── xrays/<fracture-id>/    # 198 curated offline .webp radiographs across 29 folders
+│   ├── icon.svg                      # App vector icon (maskable PWA icon)
+│   ├── manifest.webmanifest          # Standalone PWA manifest (relative ./ scope)
+│   ├── sw.js                         # Service Worker (er-ortho-shell-v5 cache)
+│   ├── ATTRIBUTION.md                # BodyParts3D 4.0 CC BY 4.0 attribution
+│   ├── models/anatomy/               # 19 normalized .glb bone & arterial meshes (2.1 MB)
+│   └── xrays/<fracture-id>/          # 198 curated offline .webp radiographs across 29 folders
 ├── src/
-│   ├── main.tsx                # React 19 root mount + PROD service worker registration
-│   ├── App.tsx                 # Top-level state (theme, cohort, body view, selected fracture)
-│   ├── index.css               # Tailwind v4 entry + Clinical Light / PACS Dark CSS tokens
-│   ├── types/fracture.ts       # Canonical TypeScript contracts & ALL_FRACTURE_IDS (29)
-│   ├── utils/decisionEngine.ts # Pure operative vs. non-operative evaluation engine
-│   ├── data/                   # Static clinical datasets (adultUpper, adultLower, pediatric)
-│   │   └── xrays/              # Subtype-keyed XrayImage metadata & license attribution
-│   ├── components/             # Header, DetailPanel, XrayPanel, RedFlags, Imaging, Decision, Management
-│   │   ├── skeleton/           # AdultSkeletonSvg, PediatricSkeletonSvg, RegionalZoomModal
-│   │   └── diagrams/           # Programmatic fracture SVG primitives & cohort renderers
-│   └── __tests__/              # Vitest unit & cross-layer data/asset integrity suites
-├── CONTEXT.md                  # Domain glossary, ubiquitous language & entity invariants
-├── ARCHITECTURE.md             # Module seams, dependency rules & runtime data flows
-└── DESIGN.md                   # Architectural Decision Records (ADRs) & constraints
+│   ├── main.tsx                      # React 19 root mount + PROD service worker registration
+│   ├── App.tsx                       # Top-level state (theme, cohort, selected fracture, Open Fx modal)
+│   ├── tokens.css                    # Minimal Swiss monochrome & PACS Dark design tokens
+│   ├── base.css                      # Base typography & reset rules
+│   ├── index.css                     # Tailwind v4 entry importing tokens.css & base.css
+│   ├── types/fracture.ts             # Canonical TypeScript contracts & ALL_FRACTURE_IDS (29)
+│   ├── utils/                        # Pure logic & 3D math modules
+│   │   ├── decisionEngine.ts         # Deterministic operative vs. non-operative evaluator
+│   │   ├── openFractureEngine.ts     # Gustilo-Anderson & CDC tetanus prophylaxis engine
+│   │   ├── forceArrowMath.ts         # Deforming force vector geometry math
+│   │   ├── fractureDisplacement.ts   # Fragment displacement/rotation helpers
+│   │   ├── xrayCameraSync.ts         # 3D camera projection sync with radiograph views
+│   │   └── viewMode.ts               # XrayPanel view-mode helpers
+│   ├── data/                         # Static clinical datasets (adultUpper, adultLower, pediatric)
+│   │   ├── quickActions.ts           # ER splint, NV check, pearl & consult triggers per topic
+│   │   └── xrays/                    # Subtype-keyed XrayImage metadata & license attribution
+│   ├── components/
+│   │   ├── Header.tsx                # Consolidated sticky top bar + Red flags & Overview drawers
+│   │   ├── TopicNavBar.tsx           # ⌘K topic picker popover & primary topic title trigger
+│   │   ├── DetailPanel.tsx           # Sticky scroll-spy outline + continuous single-page flow
+│   │   ├── XrayPanel.tsx             # Compare / 3D / X-ray stage + fullscreen & lightbox modals
+│   │   ├── OpenFractureModal.tsx     # Gustilo-Anderson open fracture dosing & tetanus modal
+│   │   ├── ERQuickView.tsx           # Rapid bedside ER quick-action summary view
+│   │   ├── RedFlagsBanner.tsx        # Compartment risk, urgent consult & NV checklist banner
+│   │   ├── ImagingSection.tsx        # Views & radiographic alignment parameters
+│   │   ├── DecisionChecker.tsx       # Interactive triage checklist
+│   │   ├── ManagementSection.tsx     # Indications & definitive management protocols
+│   │   └── anatomy3d/                # Three.js PBR engine, .glb loader, multi-plane splitter, hardware
+│   └── __tests__/                    # 10 Vitest suites (59 tests): data, 3D, decision & dosing
+├── CONTEXT.md                        # Domain glossary, ubiquitous language & entity invariants
+├── ARCHITECTURE.md                   # Module seams, dependency rules & runtime data flows
+└── DESIGN.md                         # Architectural Decision Records (ADRs) & constraints
 ```
 
 ---
