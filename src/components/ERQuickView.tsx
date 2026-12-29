@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -76,6 +76,7 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
   const [showFullRedFlags, setShowFullRedFlags] = useState(false);
   const [showFullErSteps, setShowFullErSteps] = useState(false);
   const [showRationale, setShowRationale] = useState(false);
+  const rationaleBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setCheckedIds(new Set());
@@ -173,7 +174,7 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
             <div className="border-t border-rule pt-3">
               <div className="text-xs font-medium text-muted">Focused NV exam</div>
               <p className="mt-1 text-sm leading-snug text-ink-2 break-words">
-                {topic.quickAction.nvCheck}
+                {topic.quickAction?.nvCheck ?? topic.redFlags.neurovascularExam[0] ?? 'Assess distal pulses, motor, and sensation.'}
               </p>
             </div>
 
@@ -241,14 +242,14 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
             <div className="border-t border-rule pt-3">
               <div className="text-xs font-medium text-accent">Splint / immobilization</div>
               <p className="mt-1 text-sm font-medium leading-snug text-ink break-words">
-                {topic.quickAction.splint}
+                {topic.quickAction?.splint ?? topic.management.erInitial[0] ?? 'Immobilize in functional position.'}
               </p>
             </div>
 
             <div className="border-t border-rule pt-3">
               <div className="text-xs font-medium text-muted">Key bedside pearl</div>
               <p className="mt-1 text-sm leading-snug text-ink-2 break-words">
-                {topic.quickAction.erPearl}
+                {topic.quickAction?.erPearl ?? topic.summary}
               </p>
             </div>
 
@@ -298,6 +299,7 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
 
           <div className="flex shrink-0 items-center gap-2">
             <button
+              ref={rationaleBtnRef}
               type="button"
               onClick={() => setShowRationale((prev) => !prev)}
               aria-pressed={showRationale}
@@ -309,7 +311,10 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
             {checkedIds.size > 0 && (
               <button
                 type="button"
-                onClick={() => setCheckedIds(new Set())}
+                onClick={() => {
+                  rationaleBtnRef.current?.focus();
+                  setCheckedIds(new Set());
+                }}
                 className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-rule bg-paper-3 px-3 text-xs font-medium text-ink-2 transition-colors hover:border-rule-2 hover:text-ink"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -330,7 +335,7 @@ export function ERQuickView({ topic, onOpenAtlas }: ERQuickViewProps) {
             <div>
               <div className="text-xs font-medium text-muted">Consult rule of thumb</div>
               <p className="mt-1 text-sm font-medium leading-snug text-ink break-words">
-                {topic.quickAction.consultTrigger}
+                {topic.quickAction?.consultTrigger ?? topic.redFlags.urgentConsult[0] ?? 'Consult orthopedics per clinical criteria.'}
               </p>
             </div>
           ) : (

@@ -142,15 +142,49 @@ function buildEndCaps3D(
 
   // Slight organic recession/relief at the cancellous center so the interior reads textured
   const centerRelief = Math.min(0.018, jaggedness * 0.45);
-  const proxCenterX = cutCenter.x + normalX * centerRelief;
-  const proxCenterY = cutCenter.y + normalY * centerRelief;
-  const proxCenterZ = cutCenter.z + normalZ * centerRelief;
-
-  const distCenterX = cutCenter.x - normalX * centerRelief;
-  const distCenterY = cutCenter.y - normalY * centerRelief;
-  const distCenterZ = cutCenter.z - normalZ * centerRelief;
-
   const uvScale = 2.4;
+
+  // Chain cut segments into closed 2D loops in the cut-plane tangent basis (u, v)
+  interface LoopPoint {
+    u: number;
+    v: number;
+    px: number;
+    py: number;
+    pz: number;
+  }
+
+  const quantizeKey = (u: number, v: number) => `${Math.round(u * 1000)},${Math.round(v * 1000)}`;
+  const toPoint = (x: number, y: number, z: number): LoopPoint => {
+    const dx = x - cutCenter.x;
+    const dy = y - cutCenter.y;
+    const dz = z - cutCenter.z;
+    return {
+      u: dx * uX + dy * uY + dz * uZ,
+      v: dx * vX + dy * vY + dz * vZ,
+      px: x,
+      py: y,
+      pz: z,
+    };
+  };
+
+  interface Edge {
+    a: LoopPoint;
+    b: LoopPoint;
+    aKey: string;
+    bKey: string;
+    used: boolean;
+  }
+
+  const edges: Edge[] = [];
+  const adj = new Map<string, number[]>();
+  const addAdj = (k: string, idx: number) => {
+    let list = adj.get(k);
+    if (!list) {
+      list = [];
+      adj.set(k, list);
+    }
+    list.push(idx);
+  };
 
   for (let i = 0; i < segs.length; i += 6) {
     const x1 = segs[i];
@@ -159,103 +193,173 @@ function buildEndCaps3D(
     const x2 = segs[i + 3];
     const y2 = segs[i + 4];
     const z2 = segs[i + 5];
-
-    const dx1 = x1 - cutCenter.x;
-    const dy1 = y1 - cutCenter.y;
-    const dz1 = z1 - cutCenter.z;
-    const dx2 = x2 - cutCenter.x;
-    const dy2 = y2 - cutCenter.y;
-    const dz2 = z2 - cutCenter.z;
-
     const segLenSq = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1);
     if (segLenSq < 1e-9) continue;
 
-    // 2D signed area in cut plane (u, v) to guarantee consistent outward winding
-    const u1 = dx1 * uX + dy1 * uY + dz1 * uZ;
-    const v1 = dx1 * vX + dy1 * vY + dz1 * vZ;
-    const u2 = dx2 * uX + dy2 * uY + dz2 * uZ;
-    const v2 = dx2 * vX + dy2 * vY + dz2 * vZ;
-    const cross2d = u1 * v2 - v1 * u2;
-    if (Math.abs(cross2d) < 1e-8) continue;
+    const a = toPoint(x1, y1, z1);
+    const b = toPoint(x2, y2, z2);
+    const aKey = quantizeKey(a.u, a.v);
+    const bKey = quantizeKey(b.u, b.v);
+    if (aKey === bKey) continue;
 
-    // Order boundary edge (pA -> pB) CCW when viewed from +planeNormal
-    const aX = cross2d > 0 ? x1 : x2;
-    const aY = cross2d > 0 ? y1 : y2;
-    const aZ = cross2d > 0 ? z1 : z2;
-    const aU = (cross2d > 0 ? u1 : u2) * uvScale + 0.5;
-    const aV = (cross2d > 0 ? v1 : v2) * uvScale + 0.5;
+    const idx = edges.length;
+    edges.push({ a, b, aKey, bKey, used: false });
+    addAdj(aKey, idx);
+    addAdj(bKey, idx);
+  }
 
-    const bX = cross2d > 0 ? x2 : x1;
-    const bY = cross2d > 0 ? y2 : y1;
-    const bZ = cross2d > 0 ? z2 : z1;
-    const bU = (cross2d > 0 ? u2 : u1) * uvScale + 0.5;
-    const bV = (cross2d > 0 ? v2 : v1) * uvScale + 0.5;
+  const loops: LoopPoint[][] = [];
+  for (let i = 0; i < edges.length; i++) {
+    if (edges[i].used) continue;
+    const startEdge = edges[i];
+    startEdge.used = true;
+    const loop: LoopPoint[] = [startEdge.a];
+    let curPt = startEdge.b;
+    let curKey = startEdge.bKey;
+    const startKey = startEdge.aKey;
 
-    // Distal cap faces +planeNormal: winding (center, a, b)
-    const dC: Vertex = {
-      px: distCenterX,
-      py: distCenterY,
-      pz: distCenterZ,
-      nx: normalX,
-      ny: normalY,
-      nz: normalZ,
-      u: 0.5,
-      v: 0.5,
-    };
-    const dA: Vertex = {
-      px: aX,
-      py: aY,
-      pz: aZ,
-      nx: normalX,
-      ny: normalY,
-      nz: normalZ,
-      u: aU,
-      v: aV,
-    };
-    const dB: Vertex = {
-      px: bX,
-      py: bY,
-      pz: bZ,
-      nx: normalX,
-      ny: normalY,
-      nz: normalZ,
-      u: bU,
-      v: bV,
-    };
-    pushTri(distCap, dC, dA, dB);
+    while (curKey !== startKey) {
+      loop.push(curPt);
+      const candidates = adj.get(curKey);
+      if (!candidates) break;
+      let nextIdx = -1;
+      for (const ci of candidates) {
+        if (!edges[ci].used) {
+          nextIdx = ci;
+          break;
+        }
+      }
+      if (nextIdx < 0) break;
+      const e = edges[nextIdx];
+      e.used = true;
+      if (e.aKey === curKey) {
+        curPt = e.b;
+        curKey = e.bKey;
+      } else {
+        curPt = e.a;
+        curKey = e.aKey;
+      }
+    }
 
-    // Proximal cap faces -planeNormal: reversed winding (center, b, a)
-    const pC: Vertex = {
-      px: proxCenterX,
-      py: proxCenterY,
-      pz: proxCenterZ,
-      nx: -normalX,
-      ny: -normalY,
-      nz: -normalZ,
-      u: 0.5,
-      v: 0.5,
+    if (loop.length >= 3 && curKey === startKey) {
+      loops.push(loop);
+    }
+  }
+
+  const signedArea = (loop: LoopPoint[]): number => {
+    let sum = 0;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+      sum += loop[j].u * loop[i].v - loop[i].u * loop[j].v;
+    }
+    return sum * 0.5;
+  };
+
+  const pointInLoop = (pt: LoopPoint, loop: LoopPoint[]): boolean => {
+    let inside = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+      const xi = loop[i].u;
+      const yi = loop[i].v;
+      const xj = loop[j].u;
+      const yj = loop[j].v;
+      const intersect =
+        yi > pt.v !== yj > pt.v &&
+        pt.u < ((xj - xi) * (pt.v - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  // Fallback to simple centroid fan only if no closed loops could be chained
+  if (loops.length === 0) {
+    const proxCenterX = cutCenter.x + normalX * centerRelief;
+    const proxCenterY = cutCenter.y + normalY * centerRelief;
+    const proxCenterZ = cutCenter.z + normalZ * centerRelief;
+    const distCenterX = cutCenter.x - normalX * centerRelief;
+    const distCenterY = cutCenter.y - normalY * centerRelief;
+    const distCenterZ = cutCenter.z - normalZ * centerRelief;
+
+    for (const e of edges) {
+      const cross2d = e.a.u * e.b.v - e.a.v * e.b.u;
+      if (Math.abs(cross2d) < 1e-8) continue;
+      const a = cross2d > 0 ? e.a : e.b;
+      const b = cross2d > 0 ? e.b : e.a;
+      const dC: Vertex = { px: distCenterX, py: distCenterY, pz: distCenterZ, nx: normalX, ny: normalY, nz: normalZ, u: 0.5, v: 0.5 };
+      const dA: Vertex = { px: a.px, py: a.py, pz: a.pz, nx: normalX, ny: normalY, nz: normalZ, u: a.u * uvScale + 0.5, v: a.v * uvScale + 0.5 };
+      const dB: Vertex = { px: b.px, py: b.py, pz: b.pz, nx: normalX, ny: normalY, nz: normalZ, u: b.u * uvScale + 0.5, v: b.v * uvScale + 0.5 };
+      pushTri(distCap, dC, dA, dB);
+      const pC: Vertex = { px: proxCenterX, py: proxCenterY, pz: proxCenterZ, nx: -normalX, ny: -normalY, nz: -normalZ, u: 0.5, v: 0.5 };
+      const pA: Vertex = { px: a.px, py: a.py, pz: a.pz, nx: -normalX, ny: -normalY, nz: -normalZ, u: a.u * uvScale + 0.5, v: a.v * uvScale + 0.5 };
+      const pB: Vertex = { px: b.px, py: b.py, pz: b.pz, nx: -normalX, ny: -normalY, nz: -normalZ, u: b.u * uvScale + 0.5, v: b.v * uvScale + 0.5 };
+      pushTri(proxCap, pC, pB, pA);
+    }
+
+    return {
+      proximalCap: finalizeGeometry(proxCap),
+      distalCap: finalizeGeometry(distCap),
     };
-    const pA: Vertex = {
-      px: aX,
-      py: aY,
-      pz: aZ,
-      nx: -normalX,
-      ny: -normalY,
-      nz: -normalZ,
-      u: aU,
-      v: aV,
-    };
-    const pB: Vertex = {
-      px: bX,
-      py: bY,
-      pz: bZ,
-      nx: -normalX,
-      ny: -normalY,
-      nz: -normalZ,
-      u: bU,
-      v: bV,
-    };
-    pushTri(proxCap, pC, pB, pA);
+  }
+
+  // Classify outer loops vs holes by nesting depth (even = outer, odd = hole)
+  const sortedLoops = loops
+    .map((pts) => ({ pts, absArea: Math.abs(signedArea(pts)) }))
+    .sort((a, b) => b.absArea - a.absArea);
+
+  const depths = sortedLoops.map((_, idx) => {
+    let depth = 0;
+    const sample = sortedLoops[idx].pts[0];
+    for (let j = 0; j < sortedLoops.length; j++) {
+      if (j === idx) continue;
+      if (sortedLoops[j].absArea > sortedLoops[idx].absArea && pointInLoop(sample, sortedLoops[j].pts)) {
+        depth++;
+      }
+    }
+    return depth;
+  });
+
+  // Ensure CCW winding for outers and CW for holes before triangulation
+  const toVec2 = (loop: LoopPoint[], wantCCW: boolean): THREE.Vector2[] => {
+    const area = signedArea(loop);
+    const ordered = (wantCCW ? area >= 0 : area <= 0) ? loop : [...loop].reverse();
+    return ordered.map((p) => new THREE.Vector2(p.u, p.v));
+  };
+
+  for (let i = 0; i < sortedLoops.length; i++) {
+    if (depths[i] % 2 !== 0) continue; // hole handled with its direct parent outer loop
+    const outerPts = signedArea(sortedLoops[i].pts) >= 0 ? sortedLoops[i].pts : [...sortedLoops[i].pts].reverse();
+    const outerContour = toVec2(outerPts, true);
+    const holeLoops: LoopPoint[][] = [];
+    const holeContours: THREE.Vector2[][] = [];
+
+    for (let h = 0; h < sortedLoops.length; h++) {
+      if (depths[h] === depths[i] + 1 && pointInLoop(sortedLoops[h].pts[0], outerPts)) {
+        const holePts = signedArea(sortedLoops[h].pts) <= 0 ? sortedLoops[h].pts : [...sortedLoops[h].pts].reverse();
+        holeLoops.push(holePts);
+        holeContours.push(toVec2(holePts, true).reverse());
+      }
+    }
+
+    const allPts: LoopPoint[] = [...outerPts];
+    for (const hl of holeLoops) {
+      allPts.push(...hl);
+    }
+
+    const faces = THREE.ShapeUtils.triangulateShape(outerContour, holeContours);
+    for (const [ia, ib, ic] of faces) {
+      const a = allPts[ia];
+      const b = allPts[ib];
+      const c = allPts[ic];
+      if (!a || !b || !c) continue;
+
+      const dA: Vertex = { px: a.px, py: a.py, pz: a.pz, nx: normalX, ny: normalY, nz: normalZ, u: a.u * uvScale + 0.5, v: a.v * uvScale + 0.5 };
+      const dB: Vertex = { px: b.px, py: b.py, pz: b.pz, nx: normalX, ny: normalY, nz: normalZ, u: b.u * uvScale + 0.5, v: b.v * uvScale + 0.5 };
+      const dC: Vertex = { px: c.px, py: c.py, pz: c.pz, nx: normalX, ny: normalY, nz: normalZ, u: c.u * uvScale + 0.5, v: c.v * uvScale + 0.5 };
+      pushTri(distCap, dA, dB, dC);
+
+      const pA: Vertex = { px: a.px, py: a.py, pz: a.pz, nx: -normalX, ny: -normalY, nz: -normalZ, u: a.u * uvScale + 0.5, v: a.v * uvScale + 0.5 };
+      const pB: Vertex = { px: b.px, py: b.py, pz: b.pz, nx: -normalX, ny: -normalY, nz: -normalZ, u: b.u * uvScale + 0.5, v: b.v * uvScale + 0.5 };
+      const pC: Vertex = { px: c.px, py: c.py, pz: c.pz, nx: -normalX, ny: -normalY, nz: -normalZ, u: c.u * uvScale + 0.5, v: c.v * uvScale + 0.5 };
+      pushTri(proxCap, pA, pC, pB);
+    }
   }
 
   return {

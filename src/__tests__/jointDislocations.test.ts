@@ -100,9 +100,11 @@ describe('3D joint dislocation integrity across fracture-dislocation subtypes', 
 
     for (const [topicId, subtypeId] of requiredDislocations) {
       const { subtypeProfile } = getFracture3DConfig(topicId, subtypeId);
+      const d = subtypeProfile.proximalDisplacement;
+      const hasProximalDisp = Boolean(d && d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 0);
       const hasDislocation =
         (subtypeProfile.jointDislocations?.length ?? 0) > 0 ||
-        Boolean(subtypeProfile.proximalDisplacement) ||
+        hasProximalDisp ||
         Boolean(subtypeProfile.primaryIntactDislocation);
       expect(hasDislocation, `[${topicId}/${subtypeId}] missing real 3D joint dislocation`).toBe(
         true,

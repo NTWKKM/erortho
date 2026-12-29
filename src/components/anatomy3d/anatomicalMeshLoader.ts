@@ -281,16 +281,38 @@ export function buildRealBoneAssembly(
   const physisMeshes: THREE.Mesh[] = [];
   const cartilageMeshes: THREE.Mesh[] = [];
 
+  let primaryGeo = loaded.primaryGeometry;
+  let primaryBounds = loaded.primaryBounds;
+  let companionGeos = loaded.companionGeometries;
+  if (profile.primaryMeshMatch) {
+    const needle = profile.primaryMeshMatch.toLowerCase();
+    const matchIdx = loaded.companionGeometries.findIndex((c) =>
+      c.name.toLowerCase().includes(needle),
+    );
+    if (matchIdx >= 0) {
+      const matched = loaded.companionGeometries[matchIdx];
+      primaryGeo = matched.geometry;
+      matched.geometry.computeBoundingBox();
+      primaryBounds = matched.geometry.boundingBox
+        ? matched.geometry.boundingBox.clone()
+        : loaded.primaryBounds;
+      companionGeos = [
+        { name: `bone_primary_${archetype}`, geometry: loaded.primaryGeometry },
+        ...loaded.companionGeometries.filter((_, i) => i !== matchIdx),
+      ];
+    }
+  }
+
   const boundsSize = new THREE.Vector3();
   const boundsCenter = new THREE.Vector3();
-  loaded.primaryBounds.getSize(boundsSize);
-  loaded.primaryBounds.getCenter(boundsCenter);
+  primaryBounds.getSize(boundsSize);
+  primaryBounds.getCenter(boundsCenter);
 
-  const minY = loaded.primaryBounds.min.y;
-  const maxY = loaded.primaryBounds.max.y;
+  const minY = primaryBounds.min.y;
+  const maxY = primaryBounds.max.y;
   const spanY = Math.max(0.2, maxY - minY);
-  const minX = loaded.primaryBounds.min.x;
-  const maxX = loaded.primaryBounds.max.x;
+  const minX = primaryBounds.min.x;
+  const maxX = primaryBounds.max.x;
   const spanX = Math.max(0.2, maxX - minX);
 
   const angleZ = profile.fractureAngleZ ?? 0;
@@ -332,7 +354,7 @@ export function buildRealBoneAssembly(
 
   if (profile.primaryIntactDislocation) {
     // Keep primary bone 100% intact and dislocate it as a whole (e.g. Monteggia intact radial head dislocation)
-    const intactGeo = loaded.primaryGeometry.clone();
+    const intactGeo = primaryGeo.clone();
     distalPivot = new THREE.Vector3(
       boundsCenter.x,
       profile.primaryPivotY ?? boundsCenter.y,
@@ -371,7 +393,7 @@ export function buildRealBoneAssembly(
     // Authentic pediatric torus (buckle), greenstick hinge, or plastic bowing deformation
     const bendDir = (profile.rotation[2] ?? 0) <= 0 ? 1 : -1;
     const deformed = deformBoneGeometry(
-      loaded.primaryGeometry,
+      primaryGeo,
       buckleMode,
       effectivePlaneY,
       bendDir,
@@ -425,7 +447,7 @@ export function buildRealBoneAssembly(
     }
   } else if (profile.wedgeCompression && profile.wedgeCompression > 0) {
     // Authentic anterior vertebral body wedge compression (AO A1) without detaching posterior wall
-    const wedged = deformVertebraWedge(loaded.primaryGeometry, profile.wedgeCompression);
+    const wedged = deformVertebraWedge(primaryGeo, profile.wedgeCompression);
     const mesh = new THREE.Mesh(wedged, materials.cortical);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -481,13 +503,13 @@ export function buildRealBoneAssembly(
     }
 
     const split = use3DPlane
-      ? splitGeometryByPlane3D(loaded.primaryGeometry, profile.primaryCutOrigin!, splitNormal, {
+      ? splitGeometryByPlane3D(primaryGeo, profile.primaryCutOrigin!, splitNormal, {
           jaggedness,
           jaggedFreq: profile.fractureStyle === 'spiral' ? 0.85 : 1.15,
           seed,
           buildCaps: true,
         })
-      : splitGeometryByPlane(loaded.primaryGeometry, effectivePlaneY, angleZ, {
+      : splitGeometryByPlane(primaryGeo, effectivePlaneY, angleZ, {
           planeX: effectivePlaneX,
           jaggedness,
           jaggedFreq: profile.fractureStyle === 'spiral' ? 0.85 : 1.15,
@@ -737,7 +759,7 @@ export function buildRealBoneAssembly(
     if (hasProxDisloc && proxGeo.getAttribute('position').count > 0) {
       proxGeo.computeBoundingBox();
       const proxCenter = new THREE.Vector3();
-      (proxGeo.boundingBox ?? loaded.primaryBounds).getCenter(proxCenter);
+      (proxGeo.boundingBox ?? primaryBounds).getCenter(proxCenter);
       proximalPivot = proxCenter;
       proximalGroup.position.copy(proximalPivot);
       translateGeo(proxGeo, proximalPivot);
@@ -853,7 +875,7 @@ export function buildRealBoneAssembly(
   const compFx = profile.companionFracture;
   const jointDislocs = profile.jointDislocations ?? [];
 
-  for (const comp of loaded.companionGeometries) {
+  for (const comp of companionGeos) {
     const matchesFx =
       compFx &&
       !companionDisplacedGroup &&

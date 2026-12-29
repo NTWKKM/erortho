@@ -61,12 +61,15 @@ describe('Multi-plane 3D fracture splits & vertebral wedge deformation', () => {
   it('splits every configured 3D primary plane and extraFragment into non-empty bone meshes on real GLBs', () => {
     const cache = new Map<string, THREE.BufferGeometry>();
     const failures: string[] = [];
+    let primary3dCuts = 0;
+    let extraFragmentCuts = 0;
 
     for (const [topicId, cfg] of Object.entries(FRACTURE_3D_CONFIGS)) {
       for (const [subId, profile] of Object.entries(cfg.subtypes)) {
         const uses3D = Boolean(profile.primaryCutOrigin && profile.primaryCutNormal);
         const hasExtra = (profile.extraFragments?.length ?? 0) > 0;
         if (!uses3D && !hasExtra) continue;
+        if (uses3D) primary3dCuts += 1;
 
         let primary = cache.get(cfg.archetype);
         if (!primary) {
@@ -98,6 +101,7 @@ describe('Multi-plane 3D fracture splits & vertebral wedge deformation', () => {
         }
 
         for (let i = 0; i < (profile.extraFragments?.length ?? 0); i++) {
+          extraFragmentCuts += 1;
           const spec = profile.extraFragments![i];
           const target = spec.from === 'proximal' ? prox : dist;
           const subSplit = splitGeometryByPlane3D(target, spec.origin, spec.normal, {
@@ -119,6 +123,8 @@ describe('Multi-plane 3D fracture splits & vertebral wedge deformation', () => {
       }
     }
 
+    expect(primary3dCuts).toBeGreaterThan(0);
+    expect(extraFragmentCuts).toBeGreaterThan(0);
     expect(failures).toEqual([]);
   });
 

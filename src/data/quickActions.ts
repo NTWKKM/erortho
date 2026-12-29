@@ -28,7 +28,7 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
     splint: 'Well-padded posterior long-arm splint at 70–90° flexion (no tight circumferential wrap)',
     nvCheck: 'Ulnar nerve (5th digit sensation, interossei), median/AIN, radial/PIN, and radial pulse',
     consultTrigger: 'STAT: Open fx, neurovascular deficit, or tense compartment. Urgent ortho for virtually all displaced intra-articular/supracondylar fx.',
-    erPearl: 'Elevate above heart level immediately; nearly all adult displaced distal humerus fractures require ORIF.',
+    erPearl: 'Elevate above heart level unless compartment syndrome is suspected (keep at heart level and escalate emergently if suspected); nearly all adult displaced distal humerus fractures require ORIF.',
   },
   'adult-radial-head': {
     splint: 'Simple sling (isolated Mason I) or posterior long-arm splint at 90° (unstable/dislocated)',
@@ -49,7 +49,7 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
     erPearl: 'Always image BOTH elbow and wrist joints and verify radiocapitellar alignment + DRUJ stability.',
   },
   'adult-distal-radius': {
-    splint: 'Hematoma block + closed reduction -> 3-point molded sugar-tong splint (MCPs free, neutral wrist)',
+    splint: 'Minimally displaced without NV compromise: immobilize in neutral wrist/sugar-tong splint without reduction. Displaced/angulated: hematoma block + closed reduction -> 3-point molded sugar-tong splint (MCPs free, neutral wrist)',
     nvCheck: 'Median nerve (palmar thumb/index/middle sensation + OK sign) — watch for progressive acute CTS',
     consultTrigger: 'STAT: Open fx, acute progressive carpal tunnel syndrome, or vascular compromise. Ortho f/u if post-reduction alignment unacceptable.',
     erPearl: 'Never flex the wrist excessively in the splint (Cotton-Loder position spikes carpal tunnel pressure).',
@@ -83,7 +83,7 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
   'adult-femoral-neck': {
     splint: 'Bed rest with pillow under knee for comfort + fascia iliaca nerve block (no skin traction needed)',
     nvCheck: 'Sciatic/femoral nerve function, DP/PT pulses, and capillary refill',
-    consultTrigger: 'STAT/Urgent (<12–24h): Displaced fx in young/active adult (AVN risk). Urgent (<24–48h): All displaced Garden III–IV or Pauwels III.',
+    consultTrigger: 'STAT/Urgent (<12–24h): Displaced fx in young/active adult (AVN risk). Urgent (<24–48h): All displaced Garden III–IV, Pauwels III, and nondisplaced Garden I–II (including low Pauwels angle) femoral neck fractures.',
     erPearl: 'Persistent inability to bear weight with normal hip X-rays warrants MRI hip to catch occult nondisplaced femoral neck fx.',
   },
   'adult-intertrochanteric': {
@@ -117,7 +117,7 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
     erPearl: 'Never delay reducing a grossly dislocated, skin-tenting ankle to get pre-reduction X-rays; always palpate the proximal fibula.',
   },
   'adult-calcaneus': {
-    splint: 'Bulky Jones cotton dressing + well-padded posterior short-leg splint in neutral, strict elevation + ice',
+    splint: 'Bulky Jones cotton dressing + well-padded posterior short-leg splint in neutral (plantarflexed for tongue-type fractures to offload tuberosity!), strict elevation + ice',
     nvCheck: 'Posterior heel skin over tuberosity (tongue-type tenting!), DP/PT pulses, foot compartments, thoracolumbar spine',
     consultTrigger: 'STAT: Displaced tongue-type fx tenting posterior heel skin (surgical emergency!), open fx, or foot compartment syndrome.',
     erPearl: 'Screen the thoracolumbar spine (10–15% concurrent burst/compression fx) and inspect the contralateral heel (5–10% bilateral).',
@@ -145,19 +145,19 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
   'peds-supracondylar': {
     splint: 'Well-padded posterior long-arm slab at 20–40° flexion ONLY (NEVER flex >90° before pinning!)',
     nvCheck: 'AIN ("OK" sign — most common!), PIN (thumb up), median/ulnar sensory, radial pulse + pink vs white hand perfusion',
-    consultTrigger: 'STAT: White/cold pulseless hand, open fx, or compartment risk. Urgent ortho for ALL Gartland Type III/IV and displaced Type II.',
+    consultTrigger: 'STAT: White/cold pulseless hand, absent radial pulse, sensory deficit, open fx, or compartment risk. Urgent ortho for ALL Gartland Type III/IV, displaced Type II, and displaced flexion-type fractures.',
     erPearl: 'Hyperflexing a swollen supracondylar elbow >90° compromises brachial artery flow and spikes compartment pressure.',
   },
   'peds-lateral-condyle': {
     splint: 'Well-padded long-arm posterior splint (forearm supinated, wrist extended to offload extensors)',
     nvCheck: 'Radial/PIN, median/AIN, ulnar motor/sensory, and distal perfusion',
-    consultTrigger: 'Urgent ortho for any displacement >=2 mm (Weiss 2/3) or rotated fragment; close 1-week ortho f/u for <2 mm.',
+    consultTrigger: 'STAT: Open fx or NV deficit. Urgent ortho for any displacement >=2 mm (Weiss 2/3) or rotated fragment; close 1-week ortho f/u for closed <2 mm.',
     erPearl: 'Always order an internal oblique elbow view—AP/lateral alone frequently underestimates true lateral condyle displacement.',
   },
   'peds-medial-epicondyle': {
     splint: 'Well-padded posterior long-arm splint at 90° (verify concentric joint first)',
     nvCheck: 'Meticulous ulnar nerve exam (small/ring finger sensation + interossei) BEFORE and AFTER elbow reduction',
-    consultTrigger: 'STAT/Urgent: Incarcerated intra-articular fragment (~15% of dislocations), open fx, or ulnar nerve entrapment post-reduction.',
+    consultTrigger: 'STAT/Urgent: Irreducible elbow dislocation (failed closed reduction), incarcerated intra-articular fragment (~15% of dislocations), open fx, or ulnar nerve entrapment post-reduction.',
     erPearl: 'Check the CRITOE ossification sequence—an absent medial epicondyle on AP view may be trapped inside the elbow joint!',
   },
   'peds-forearm': {
@@ -167,9 +167,9 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
     erPearl: 'Always include elbow + wrist on forearm films and draw the radiocapitellar line on EVERY view to avoid missed Monteggia.',
   },
   'peds-distal-radius': {
-    splint: 'Torus (buckle): removable wrist splint. Displaced/angulated: closed reduction -> molded sugar-tong/long-arm splint',
+    splint: 'Torus/buckle: removable wrist splint without reduction. Minimally displaced complete metaphyseal without NV compromise: molded cast + fracture-clinic review. Displaced/angulated needing reduction: closed reduction -> molded sugar-tong/long-arm splint (if delayed physeal fx >7–10 d, splint in situ and consult ortho—avoid forced reduction)',
     nvCheck: 'Median nerve (palmar thumb/index/middle sensation + OK sign), radial/ulnar pulses, open poke-hole check',
-    consultTrigger: 'STAT: Open fx, acute median nerve compression, or threatened skin. Ortho f/u if displacement exceeds age-based remodeling limits.',
+    consultTrigger: 'STAT: Open fx, acute median nerve compression, or threatened skin. Urgent ortho for displaced intra-articular SH III/IV (>2 mm step-off). Ortho f/u if displacement exceeds age-based remodeling limits.',
     erPearl: 'Simple stable torus (buckle) fractures heal reliably in a removable wrist splint—no heavy cast or routine repeat reduction needed.',
   },
   'peds-femoral-shaft': {
@@ -181,7 +181,7 @@ export const TOPIC_QUICK_ACTIONS: Record<FractureId, QuickAction> = {
   'peds-tibia-ankle': {
     splint: 'Toddler fx: CAM boot or short-leg posterior splint. Shaft/ankle: well-padded long-leg or short-leg AO splint',
     nvCheck: 'DP/PT pulses, capillary refill, peroneal/tibial nerve, 4-compartment exam, and NAI screen if <1y',
-    consultTrigger: 'STAT: Open fx, compartment syndrome, or gross skin tenting. Urgent ortho for Tillaux/Triplane with >2 mm step-off (needs CT).',
-    erPearl: 'Order CT for adolescent Tillaux and Triplane ankle fractures to measure true articular step-off (>2 mm requires ORIF).',
+    consultTrigger: 'STAT: Open fx, vascular compromise (absent/diminished distal pulse), compartment syndrome, or gross skin tenting. Urgent ortho for Tillaux/Triplane with >2 mm step-off (needs CT).',
+    erPearl: 'Order CT for adolescent Tillaux and Triplane ankle fractures to measure true articular step-off (>2 mm requires orthopaedic assessment for reduction and fixation).',
   },
 };

@@ -112,6 +112,7 @@ export function App() {
         </section>
       </main>
 
+      {/* OpenFractureModal syncs patientGroup/weight to initialPatientGroup whenever isOpen becomes true */}
       <OpenFractureModal
         isOpen={isOpenFxModalOpen}
         initialPatientGroup={patientGroup}

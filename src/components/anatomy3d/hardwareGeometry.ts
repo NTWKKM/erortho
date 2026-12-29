@@ -36,6 +36,7 @@ export function buildFixationHardware(
   archetype: BoneArchetype,
   fracturePlaneY: number,
   materials: AnatomyMaterials,
+  fracturePlaneX?: number,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = `hardware-${type}`;
@@ -55,11 +56,13 @@ export function buildFixationHardware(
         metal,
       );
       if (isHorizontal) {
+        const plateCenterX = archetype === 'clavicle' ? (fracturePlaneX ?? y) : 0;
+        const plateCenterY = archetype === 'clavicle' ? 0.25 : y + 0.25;
         plate.rotation.z = Math.PI / 2;
-        plate.position.set(0, y + 0.25, 0);
+        plate.position.set(plateCenterX, plateCenterY, 0);
         group.add(plate);
         for (const ox of [-0.58, -0.28, 0.28, 0.58]) {
-          addScrew(group, [ox, y + 0.31, 0], [0, 0, 0], 0.52, metal, accent);
+          addScrew(group, [plateCenterX + ox, plateCenterY + 0.06, 0], [0, 0, 0], 0.52, metal, accent);
         }
       } else {
         const offsetX = archetype === 'distal-radius' ? 0 : 0.29;
@@ -129,11 +132,16 @@ export function buildFixationHardware(
           addScrew(
             group,
             [-0.45, 0.45 + oy, oz],
-            [0, 0, -0.95],
+            [0, 0, Math.PI - 0.95],
             1.35,
             metal,
             accent,
           );
+        }
+      } else if (archetype === 'radial-head' || archetype === 'scaphoid') {
+        const offsets = archetype === 'scaphoid' ? [0] : [-0.08, 0.08];
+        for (const ox of offsets) {
+          addScrew(group, [ox, y + 0.36, 0], [0, 0, 0], 0.72, metal, accent);
         }
       } else {
         for (const oz of [-0.14, 0.14]) {
@@ -144,19 +152,20 @@ export function buildFixationHardware(
     }
 
     case 'tension-band': {
+      const zSign = archetype === 'olecranon' ? -1 : 1;
       const wireGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.4, 8);
       const kw1 = new THREE.Mesh(wireGeo, metal);
-      kw1.position.set(-0.12, y + 0.15, 0.14);
+      kw1.position.set(-0.12, y + 0.15, zSign * 0.14);
       const kw2 = new THREE.Mesh(wireGeo, metal);
-      kw2.position.set(0.12, y + 0.15, 0.14);
+      kw2.position.set(0.12, y + 0.15, zSign * 0.14);
       group.add(kw1, kw2);
 
       const loopPoints = [
-        new THREE.Vector3(-0.12, y + 0.55, 0.24),
-        new THREE.Vector3(0.12, y - 0.35, 0.24),
-        new THREE.Vector3(-0.12, y - 0.35, 0.24),
-        new THREE.Vector3(0.12, y + 0.55, 0.24),
-        new THREE.Vector3(-0.12, y + 0.55, 0.24),
+        new THREE.Vector3(-0.12, y + 0.55, zSign * 0.24),
+        new THREE.Vector3(0.12, y - 0.35, zSign * 0.24),
+        new THREE.Vector3(-0.12, y - 0.35, zSign * 0.24),
+        new THREE.Vector3(0.12, y + 0.55, zSign * 0.24),
+        new THREE.Vector3(-0.12, y + 0.55, zSign * 0.24),
       ];
       const curve = new THREE.CatmullRomCurve3(loopPoints, true);
       const tbw = new THREE.Mesh(
@@ -195,6 +204,31 @@ export function buildFixationHardware(
     }
 
     case 'arthroplasty': {
+      if (archetype === 'radial-head') {
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.07, 0.9, 14),
+          metal,
+        );
+        stem.position.set(0, y - 0.48, 0);
+        group.add(stem);
+
+        const collar = new THREE.Mesh(
+          new THREE.TorusGeometry(0.15, 0.028, 10, 20),
+          accent,
+        );
+        collar.position.set(0, y - 0.02, 0);
+        collar.rotation.x = Math.PI / 2;
+        group.add(collar);
+
+        const head = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.34, 0.24, 24),
+          metal,
+        );
+        head.position.set(0, y + 0.12, 0);
+        group.add(head);
+        break;
+      }
+
       const stem = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.075, 1.75, 16),
         metal,

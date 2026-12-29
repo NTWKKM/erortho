@@ -119,6 +119,8 @@ export interface ExtraFragmentSpec {
 }
 
 export interface Subtype3DProfile {
+  /** Optional substring match to swap a companion mesh into the primary fractured role (e.g. 'tibia' on pediatric ankle subtypes) */
+  primaryMeshMatch?: string;
   fracturePlaneY: number;
   fracturePlaneX?: number;
   fractureAngleZ?: number;

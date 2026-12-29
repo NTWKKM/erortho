@@ -59,6 +59,7 @@ export function TopicNavBar({
   const [query, setQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectedTopic = useMemo(
@@ -109,10 +110,16 @@ export function TopicNavBar({
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setIsOpen((prev) => !prev);
+        setIsOpen((prev) => {
+          if (prev) {
+            window.requestAnimationFrame(() => triggerRef.current?.focus());
+          }
+          return !prev;
+        });
       } else if (event.key === 'Escape' && isOpen) {
         event.preventDefault();
         setIsOpen(false);
+        window.requestAnimationFrame(() => triggerRef.current?.focus());
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -144,6 +151,7 @@ export function TopicNavBar({
     onSelectFracture(topic.id);
     setQuery('');
     setIsOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
   const displayName = selectedTopic
@@ -153,10 +161,11 @@ export function TopicNavBar({
   return (
     <div ref={containerRef} className="relative min-w-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         aria-label="Choose fracture topic"
         className="inline-flex h-8 max-w-[min(56vw,340px)] items-center gap-2 rounded-control border border-rule bg-paper-2 px-2.5 text-sm text-ink transition-colors hover:border-rule-2"
       >
@@ -271,15 +280,14 @@ export function TopicNavBar({
           {/* Scannable Topic List */}
           <div className="max-h-[55vh] overflow-y-auto p-1.5">
             {visibleTopics.length > 0 ? (
-              <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2" role="listbox">
+              <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2" aria-label="Fracture topics">
                 {visibleTopics.map((topic) => {
                   const active = topic.id === selectedId;
                   return (
                     <li key={topic.id}>
                       <button
                         type="button"
-                        role="option"
-                        aria-selected={active}
+                        aria-current={active ? 'true' : undefined}
                         onClick={() => handlePick(topic)}
                         className={`flex w-full items-baseline justify-between gap-2 rounded-control px-2.5 py-2 text-left transition-colors ${
                           active

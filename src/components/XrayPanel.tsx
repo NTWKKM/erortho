@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box,
   ChevronLeft,
@@ -62,6 +62,9 @@ export function XrayPanel({
   const [zoomed, setZoomed] = useState(false);
   const [syncView, setSyncView] = useState(true);
   const [showFullCaption, setShowFullCaption] = useState(false);
+  const dialog3dRef = useRef<HTMLDivElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const safeIndex = activeIndex < xrays.length ? activeIndex : 0;
   const activeXray = xrays[safeIndex];
@@ -99,8 +102,25 @@ export function XrayPanel({
   useEffect(() => {
     if (!lightboxOpen && !fullscreen3dOpen) return;
 
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const FOCUSABLE_SELECTOR =
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const getActiveContainer = () => (lightboxOpen ? lightboxRef.current : dialog3dRef.current);
+
+    const rafId = window.requestAnimationFrame(() => {
+      const container = getActiveContainer();
+      if (!container) return;
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -113,13 +133,49 @@ export function XrayPanel({
       } else if (lightboxOpen && event.key === 'ArrowRight') {
         event.preventDefault();
         goNext();
+      } else if (event.key === 'Tab') {
+        const container = getActiveContainer();
+        if (!container) return;
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || !container.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !container.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      window.requestAnimationFrame(() => {
+        if (openerRef.current && document.contains(openerRef.current) && openerRef.current.offsetParent !== null) {
+          openerRef.current.focus();
+          return;
+        }
+        // Fallback when Fracture3DViewer unmounts/remounts its expand button on fullscreen toggle
+        const expandBtn = dialog3dRef.current?.querySelector<HTMLElement>(
+          'button[aria-label*="fullscreen" i], button[aria-label*="expand" i]',
+        );
+        if (expandBtn) {
+          expandBtn.focus();
+        }
+      });
     };
   }, [lightboxOpen, fullscreen3dOpen, goNext, goPrev]);
 
@@ -131,16 +187,62 @@ export function XrayPanel({
     ];
 
   const render3dBox = (compact = false) => (
-    <Fracture3DViewer
-      fractureId={fractureId}
-      subtypeId={subtypeId}
-      subtypeName={subtypeName}
-      patientGroup={patientGroup}
-      isDark={isDark}
-      compact={compact}
-      syncedCameraPreset={syncedCameraPreset}
-      onExpandFullscreen={() => setFullscreen3dOpen(true)}
-    />
+    <div
+      ref={dialog3dRef}
+      role={fullscreen3dOpen ? 'dialog' : undefined}
+      aria-modal={fullscreen3dOpen ? true : undefined}
+      aria-label={fullscreen3dOpen ? `3D Living Anatomy fullscreen: ${subtypeName}` : undefined}
+      tabIndex={fullscreen3dOpen ? -1 : undefined}
+      className={
+        fullscreen3dOpen
+          ? 'fixed inset-0 z-50 flex flex-col bg-pacs-bg/95 p-3 text-pacs-ink sm:p-6'
+          : 'min-w-0'
+      }
+      onClick={fullscreen3dOpen ? () => setFullscreen3dOpen(false) : undefined}
+    >
+      <div
+        className={
+          fullscreen3dOpen
+            ? 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3'
+            : 'min-w-0'
+        }
+        onClick={fullscreen3dOpen ? (e) => e.stopPropagation() : undefined}
+      >
+        {fullscreen3dOpen && (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-accent">3D living anatomy</div>
+              <div className="truncate text-sm font-medium text-pacs-ink sm:text-base">
+                {subtypeName}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFullscreen3dOpen(false)}
+              className="inline-flex shrink-0 items-center justify-center rounded-control border border-pacs-border bg-pacs-surface p-2 text-pacs-ink transition-colors hover:border-accent"
+              aria-label="Close 3D fullscreen"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        <Fracture3DViewer
+          fractureId={fractureId}
+          subtypeId={subtypeId}
+          subtypeName={subtypeName}
+          patientGroup={patientGroup}
+          isDark={isDark}
+          hasXray={hasXrays}
+          compact={fullscreen3dOpen ? false : compact}
+          syncedCameraPreset={syncedCameraPreset}
+          onExpandFullscreen={
+            fullscreen3dOpen ? undefined : () => setFullscreen3dOpen(true)
+          }
+          className={fullscreen3dOpen ? 'aspect-auto min-h-0 flex-1' : undefined}
+        />
+      </div>
+    </div>
   );
 
   const renderXrayBox = (compact = false) => {
@@ -310,15 +412,17 @@ export function XrayPanel({
         )}
       </div>
 
-      {/* Viewport Stage */}
-      {mode === '3d' && render3dBox()}
-      {mode === 'xray' && renderXrayBox()}
-      {mode === 'compare' && (
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="min-w-0">{render3dBox(true)}</div>
-          <div className="min-w-0">{renderXrayBox(true)}</div>
-        </div>
-      )}
+      {/* Viewport Stage — keep Fracture3DViewer at stable tree position across compare/3d switches */}
+      <div
+        className={
+          mode === 'compare'
+            ? 'grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+            : 'block'
+        }
+      >
+        {mode !== 'xray' && <div className="min-w-0">{render3dBox(mode === 'compare')}</div>}
+        {mode !== '3d' && <div className="min-w-0">{renderXrayBox(mode === 'compare')}</div>}
+      </div>
 
       {/* Single-line Caption & Source Attribution */}
       {mode !== '3d' && activeXray && (
@@ -345,54 +449,14 @@ export function XrayPanel({
         </div>
       )}
 
-      {/* Fullscreen 3D Living Anatomy Modal */}
-      {fullscreen3dOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`3D Living Anatomy fullscreen: ${subtypeName}`}
-          className="fixed inset-0 z-50 flex flex-col bg-pacs-bg/95 p-3 text-pacs-ink sm:p-6"
-          onClick={() => setFullscreen3dOpen(false)}
-        >
-          <div
-            className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-accent">3D living anatomy</div>
-                <div className="truncate text-sm font-medium text-pacs-ink sm:text-base">
-                  {subtypeName}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFullscreen3dOpen(false)}
-                className="inline-flex shrink-0 items-center justify-center rounded-control border border-pacs-border bg-pacs-surface p-2 text-pacs-ink transition-colors hover:border-accent"
-                aria-label="Close 3D fullscreen"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <Fracture3DViewer
-              fractureId={fractureId}
-              subtypeId={subtypeId}
-              subtypeName={subtypeName}
-              patientGroup={patientGroup}
-              isDark={isDark}
-              className="aspect-auto min-h-0 flex-1"
-            />
-          </div>
-        </div>
-      )}
-
       {/* Fullscreen Radiology Lightbox Modal */}
       {lightboxOpen && activeXray && (
         <div
+          ref={lightboxRef}
           role="dialog"
           aria-modal="true"
           aria-label={`Radiology lightbox: ${activeXray.alt}`}
+          tabIndex={-1}
           className="fixed inset-0 z-50 flex flex-col bg-pacs-bg text-pacs-ink"
           onClick={() => {
             setLightboxOpen(false);

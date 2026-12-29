@@ -33,6 +33,8 @@ export interface Fracture3DViewerProps {
   /** Optional camera preset auto-synced to the active X-ray film projection (AP / Lat / Obl) */
   syncedCameraPreset?: CameraPreset;
   onExpandFullscreen?: () => void;
+  /** Whether a clinical radiograph is available for the X-ray tab fallback message */
+  hasXray?: boolean;
   className?: string;
 }
 
@@ -110,6 +112,7 @@ export function Fracture3DViewer({
   compact = false,
   syncedCameraPreset,
   onExpandFullscreen,
+  hasXray = true,
   className = '',
 }: Fracture3DViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -135,6 +138,7 @@ export function Fracture3DViewer({
   const [showControls, setShowControls] = useState<boolean>(false);
   const [showFixation, setShowFixation] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<boolean>(false);
+  const [sceneEpoch, setSceneEpoch] = useState<number>(0);
   const [anatomySource, setAnatomySource] = useState<'real' | 'procedural'>('procedural');
   const [liveLabels, setLiveLabels] = useState<AnatomyLabelAnchor[]>([]);
   const [liveForces, setLiveForces] = useState<ForceArrowMeta[]>([]);
@@ -154,6 +158,7 @@ export function Fracture3DViewer({
       scene = new Fracture3DScene(el, {
         isDark,
         onWebGLContextLost: () => setWebglError(true),
+        onWebGLContextRestored: () => setWebglError(false),
         onAnatomySourceChange: (src) => setAnatomySource(src),
         onLabelsChange: (labels) => setLiveLabels(labels),
         onForcesChange: (forces) => setLiveForces(forces),
@@ -298,6 +303,15 @@ export function Fracture3DViewer({
         },
       });
       sceneRef.current = scene;
+      if (sceneEpoch > 0) {
+        scene.setRenderMode(renderMode);
+        scene.setDisplacement(displacement / 100);
+        scene.setFractureGap(fractureGap / 100);
+        scene.setShowFixation(showFixation);
+        scene.setShowForces(showForces);
+        scene.setFracture(topicConfig, subtypeProfile);
+        scene.setCameraPreset(cameraPreset, true);
+      }
       setWebglError(false);
     } catch {
       setWebglError(true);
@@ -308,7 +322,7 @@ export function Fracture3DViewer({
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sceneEpoch]);
 
   // Sync theme
   useEffect(() => {
@@ -403,8 +417,17 @@ export function Fracture3DViewer({
             WebGL 3D view is unavailable on this browser/device.
           </p>
           <p className="text-xs text-muted">
-            Switch to the X-ray tab to inspect the clinical radiograph for {subtypeName}.
+            {hasXray
+              ? `Switch to the X-ray tab to inspect the clinical radiograph for ${subtypeName}.`
+              : `No radiograph is attached for ${subtypeName}. Retry the 3D view or try another browser or device.`}
           </p>
+          <button
+            type="button"
+            onClick={() => setSceneEpoch((n) => n + 1)}
+            className="mt-1 rounded-control border border-rule bg-paper-2 px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-paper-4"
+          >
+            Retry 3D view
+          </button>
         </div>
       )}
 

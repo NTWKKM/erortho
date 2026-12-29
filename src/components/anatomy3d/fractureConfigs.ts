@@ -377,7 +377,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       {
         label: 'Ulnar nerve',
         kind: 'nerve',
-        points: [[-0.44, 0.65, -0.18], [-0.46, 0.05, -0.22], [-0.36, -0.72, -0.12]],
+        points: [[0.44, 0.65, -0.18], [0.46, 0.05, -0.22], [0.36, -0.72, -0.12]],
         radius: 0.04,
       },
     ],
@@ -441,8 +441,8 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       },
     ],
     labels: [
-      { id: 'radius', text: 'Radius', position: [-0.46, 0.55, 0.04], tone: 'anatomy' },
-      { id: 'ulna', text: 'Ulna', position: [0.56, 0.55, -0.04], tone: 'anatomy' },
+      { id: 'radius', text: 'Radius', position: [0.46, 0.55, 0.04], tone: 'anatomy' },
+      { id: 'ulna', text: 'Ulna', position: [-0.56, 0.55, -0.04], tone: 'anatomy' },
     ],
     subtypes: {
       'fa-both-bone': sub(0.0, [-0.14, 0.08, 0.06], [0, 0, -0.2], 'plate-screws', {
@@ -517,7 +517,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       {
         label: 'Radial artery',
         kind: 'artery',
-        points: [[0.54, 0.85, 0.18], [0.56, -0.25, 0.22], [0.5, -1.02, 0.12]],
+        points: [[-0.54, 0.85, 0.18], [-0.56, -0.25, 0.22], [-0.5, -1.02, 0.12]],
         radius: 0.036,
       },
     ],
@@ -987,7 +987,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       {
         label: 'Sciatic nerve',
         kind: 'nerve',
-        points: [[0.56, 0.72, -0.45], [0.88, -0.15, -0.48], [0.95, -0.95, -0.32]],
+        points: [[-0.56, 0.72, -0.45], [-0.88, -0.15, -0.48], [-0.95, -0.95, -0.32]],
         radius: 0.055,
       },
     ],
@@ -1334,7 +1334,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         fractureStyle: 'impacted',
         extraFragments: [
           {
-            from: 'proximal',
+            from: 'distal',
             origin: [-0.02, 0.26, 0],
             normal: [-0.58, 0.81, 0],
             displacement: [-0.06, -0.18, 0],
@@ -1961,10 +1961,10 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'physis', text: 'Prox. Humeral Physis (80% growth)', position: [-0.62, 0.62, 0.18], tone: 'physis' },
     ],
     subtypes: {
-      'peds-ph-meta': sub(0.28, [-0.16, -0.1, 0.04], [0.06, 0, -0.14], 'none'),
-      'peds-ph-sh1': sub(0.62, [-0.18, -0.08, 0.04], [0, 0, -0.16], 'none', { physisInvolvement: 'sh1' }),
-      'peds-ph-sh2': sub(0.62, [-0.28, -0.14, 0.08], [0.1, 0, -0.26], 'k-wires', { physisInvolvement: 'sh2' }),
-      'peds-ph-nh4': sub(0.45, [-0.42, -0.24, 0.14], [0.18, 0, -0.38], 'k-wires'),
+      'peds-ph-meta': sub(0.28, [0.16, -0.1, 0.04], [0.06, 0, 0.14], 'none'),
+      'peds-ph-sh1': sub(0.62, [0.18, -0.08, 0.04], [0, 0, 0.16], 'none', { physisInvolvement: 'sh1' }),
+      'peds-ph-sh2': sub(0.62, [0.28, -0.14, 0.08], [0.1, 0, 0.26], 'k-wires', { physisInvolvement: 'sh2' }),
+      'peds-ph-nh4': sub(0.45, [0.42, -0.24, 0.14], [0.18, 0, 0.38], 'k-wires'),
     },
   },
 
@@ -2062,10 +2062,33 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'physis', text: 'SH-IV Physis Split', position: [0.68, -0.38, 0.2], tone: 'physis' },
     ],
     subtypes: {
-      'lc-weiss-1': sub(0.0, [0.04, -0.02, 0], [0, 0, -0.04], 'none', { physisInvolvement: 'sh4' }),
-      'lc-weiss-2': sub(0.0, [0.18, -0.08, 0.06], [0, 0, -0.16], 'k-wires', { physisInvolvement: 'sh4', intraArticularSplit: true }),
-      'lc-weiss-3': sub(0.0, [0.34, -0.18, 0.14], [0.22, 0.26, -0.36], 'k-wires', { physisInvolvement: 'sh4', intraArticularSplit: true }),
-      'lc-milch-2': sub(0.0, [0.28, -0.14, 0.1], [0.16, 0.14, -0.28], 'k-wires', { physisInvolvement: 'sh4', intraArticularSplit: true }),
+      'lc-weiss-1': sub(-0.18, [-0.04, -0.02, 0], [0, 0, 0.04], 'none', {
+        physisInvolvement: 'sh4',
+        primaryCutOrigin: [-0.08, -0.18, 0],
+        primaryCutNormal: [0.72, 0.69, 0],
+        fractureStyle: 'oblique',
+      }),
+      'lc-weiss-2': sub(-0.18, [-0.18, -0.08, 0.06], [0, 0, 0.16], 'k-wires', {
+        physisInvolvement: 'sh4',
+        intraArticularSplit: true,
+        primaryCutOrigin: [-0.08, -0.18, 0],
+        primaryCutNormal: [0.72, 0.69, 0],
+        fractureStyle: 'oblique',
+      }),
+      'lc-weiss-3': sub(-0.18, [-0.34, -0.18, 0.14], [0.22, 0.26, 0.36], 'k-wires', {
+        physisInvolvement: 'sh4',
+        intraArticularSplit: true,
+        primaryCutOrigin: [-0.08, -0.18, 0],
+        primaryCutNormal: [0.72, 0.69, 0],
+        fractureStyle: 'oblique',
+      }),
+      'lc-milch-2': sub(-0.18, [-0.28, -0.14, 0.1], [0.16, 0.14, 0.28], 'k-wires', {
+        physisInvolvement: 'sh4',
+        intraArticularSplit: true,
+        primaryCutOrigin: [-0.08, -0.18, 0],
+        primaryCutNormal: [0.72, 0.69, 0],
+        fractureStyle: 'oblique',
+      }),
     },
   },
 
@@ -2094,10 +2117,25 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'ulnar', text: 'Ulnar n.', position: [-0.95, -0.3, -0.2], tone: 'risk' },
     ],
     subtypes: {
-      'me-minimal': sub(0.0, [-0.06, -0.06, 0], [0, 0, 0.05], 'none'),
-      'me-displaced': sub(0.0, [-0.22, -0.22, 0.04], [0, 0, 0.18], 'cannulated-screws'),
-      'me-incarcerated': sub(0.0, [0.06, -0.38, 0.08], [0, 0, 0.34], 'cannulated-screws'),
-      'me-dislocation': sub(0.0, [0.12, -0.26, -0.18], [-0.18, 0, 0.22], 'cannulated-screws', {
+      'me-minimal': sub(-0.22, [0.06, -0.06, 0], [0, 0, -0.05], 'none', {
+        primaryCutOrigin: [0.34, -0.22, 0],
+        primaryCutNormal: [-0.78, 0.62, 0],
+        fractureStyle: 'oblique',
+      }),
+      'me-displaced': sub(-0.22, [0.22, -0.22, 0.04], [0, 0, -0.18], 'cannulated-screws', {
+        primaryCutOrigin: [0.34, -0.22, 0],
+        primaryCutNormal: [-0.78, 0.62, 0],
+        fractureStyle: 'oblique',
+      }),
+      'me-incarcerated': sub(-0.22, [-0.06, -0.38, 0.08], [0, 0, 0.34], 'cannulated-screws', {
+        primaryCutOrigin: [0.34, -0.22, 0],
+        primaryCutNormal: [-0.78, 0.62, 0],
+        fractureStyle: 'oblique',
+      }),
+      'me-dislocation': sub(-0.22, [0.12, -0.26, -0.18], [-0.18, 0, -0.22], 'cannulated-screws', {
+        primaryCutOrigin: [0.34, -0.22, 0],
+        primaryCutNormal: [-0.78, 0.62, 0],
+        fractureStyle: 'oblique',
         jointDislocations: [
           {
             meshMatch: 'ulna',
@@ -2282,7 +2320,8 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
       { id: 'aitfl', text: 'Chaput Fragment', position: [-0.24, -0.68, 0.34], tone: 'fracture' },
     ],
     subtypes: {
-      'peds-ta-toddler': sub(0.45, [0.03, 0, 0.02], [0, 0, -0.04], 'none', {
+      'peds-ta-toddler': sub(0.45, [-0.03, 0, 0.02], [0, 0, 0.04], 'none', {
+        primaryMeshMatch: 'tibia',
         fractureAngleZ: 0.65,
         deformingForces: [
           {
@@ -2296,6 +2335,7 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
         ],
       }),
       'peds-ta-cozen': sub(0.92, [0.08, 0, 0.04], [0, 0, 0.16], 'none', {
+        primaryMeshMatch: 'tibia',
         buckleOrGreenstick: 'greenstick',
         deformingForces: [
           {
@@ -2308,8 +2348,19 @@ export const FRACTURE_3D_CONFIGS: Fracture3DConfigMap = {
           },
         ],
       }),
-      'peds-ta-tillaux': sub(0.24, [0.18, 0, 0.12], [0, -0.18, 0], 'cannulated-screws', { physisInvolvement: 'sh3', intraArticularSplit: true }),
-      'peds-ta-triplane': sub(0.24, [0.24, 0.08, -0.1], [0.12, -0.22, -0.12], 'cannulated-screws', { physisInvolvement: 'sh4', intraArticularSplit: true, comminution: 1 }),
+      'peds-ta-tillaux': sub(-0.58, [-0.18, 0, 0.12], [0, -0.18, 0], 'cannulated-screws', {
+        primaryMeshMatch: 'tibia',
+        physisInvolvement: 'sh3',
+        intraArticularSplit: true,
+        primaryCutOrigin: [-0.14, -0.58, 0.12],
+        primaryCutNormal: [0.68, 0.68, -0.28],
+      }),
+      'peds-ta-triplane': sub(-0.58, [-0.24, 0.08, -0.1], [0.12, -0.22, -0.12], 'cannulated-screws', {
+        primaryMeshMatch: 'tibia',
+        physisInvolvement: 'sh4',
+        intraArticularSplit: true,
+        comminution: 1,
+      }),
     },
   },
 };

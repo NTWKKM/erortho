@@ -31,6 +31,7 @@ export interface OpenFractureInput {
   pediatricUnder7: boolean;
   severeBetaLactamAllergy: boolean;
   mrsaRisk: boolean;
+  severelyImmunocompromised?: boolean;
   contamination: ContaminationType;
   tetanusHistory: TetanusHistory;
 }
@@ -121,7 +122,7 @@ export const GUSTILO_GRADES: readonly GustiloGradeSpec[] = [
     fracturePattern: 'Segmental, severely comminuted, or high-velocity gunshot fracture',
     infectionRate: '7–10%',
     irrigationLiters: 9,
-    antibioticDuration: '48–72 hours (or 24 h post-soft-tissue coverage)',
+    antibioticDuration: '48–72 h post-injury OR 24 h post-soft-tissue coverage, whichever occurs first',
     adultDefaultSummary: 'Cefazolin + Gentamicin (or Ceftriaxone / Pip-Tazo)',
     coverageAndDisposition: 'Urgent I&D, temporary stabilization/fixation, local closure without flap',
     severityTone: 'op',
@@ -141,7 +142,7 @@ export const GUSTILO_GRADES: readonly GustiloGradeSpec[] = [
     fracturePattern: 'Severe comminution / bone loss',
     infectionRate: '10–50%',
     irrigationLiters: 9,
-    antibioticDuration: '48–72 hours (or 24 h post-soft-tissue coverage)',
+    antibioticDuration: '48–72 h post-injury OR 24 h post-soft-tissue coverage, whichever occurs first',
     adultDefaultSummary: 'Cefazolin + Gentamicin (or Pip-Tazo) + Orthoplastics',
     coverageAndDisposition: 'Staged I&D, negative-pressure/bead pouch, definitive flap coverage within 7 days',
     severityTone: 'op',
@@ -161,7 +162,7 @@ export const GUSTILO_GRADES: readonly GustiloGradeSpec[] = [
     fracturePattern: 'Any fracture pattern associated with ischemic limb',
     infectionRate: '25–50% (amputation 25–50%)',
     irrigationLiters: 9,
-    antibioticDuration: '48–72 hours (or 24 h post-soft-tissue coverage)',
+    antibioticDuration: '48–72 h post-injury OR 24 h post-soft-tissue coverage, whichever occurs first',
     adultDefaultSummary: 'Cefazolin + Gentamicin (or Pip-Tazo) + STAT Vascular',
     coverageAndDisposition: 'EMERGENT Vascular + Ortho OR (< 6 h warm ischemia); temporary shunt + ex-fix',
     severityTone: 'op',
@@ -224,16 +225,26 @@ export function getGustiloGradeSpec(grade: GustiloGrade): GustiloGradeSpec {
   return GUSTILO_GRADES.find((g) => g.grade === grade) ?? GUSTILO_GRADES[0];
 }
 
-export function clampWeightKg(weightKg: number, patientGroup: PatientGroup): number {
+function clampRawWeightKg(weightKg: number, patientGroup: PatientGroup): number {
   const fallback = patientGroup === 'adult' ? 75 : 25;
   if (!Number.isFinite(weightKg) || weightKg <= 0) return fallback;
   return patientGroup === 'adult'
-    ? Math.max(35, Math.min(200, Math.round(weightKg)))
-    : Math.max(4, Math.min(80, Math.round(weightKg)));
+    ? Math.max(35, Math.min(200, weightKg))
+    : Math.max(4, Math.min(200, weightKg));
+}
+
+export function clampWeightKg(weightKg: number, patientGroup: PatientGroup): number {
+  const clamped = clampRawWeightKg(weightKg, patientGroup);
+  return Math.round(clamped * 10) / 10;
 }
 
 function roundToNearest(value: number, step: number): number {
   return Math.max(step, Math.round(value / step) * step);
+}
+
+function roundPediatricMg(rawMg: number, standardStep: number): number {
+  const step = rawMg < 25 ? 1 : rawMg < 100 ? Math.min(standardStep, 5) : standardStep;
+  return roundToNearest(rawMg, step);
 }
 
 function formatMgOrG(mg: number): string {
@@ -250,6 +261,7 @@ export function evaluateTetanusProphylaxis(
   history: TetanusHistory,
   patientGroup: PatientGroup,
   pediatricUnder7: boolean,
+  severelyImmunocompromised = false,
 ): TetanusRecommendation {
   const vaccineName =
     patientGroup === 'pediatric' && pediatricUnder7 ? 'DTaP (0.5 mL IM)' : 'Tdap (0.5 mL IM)';
@@ -265,6 +277,20 @@ export function evaluateTetanusProphylaxis(
     };
   }
 
+  if (severelyImmunocompromised) {
+    const needsBooster = history === 'complete-ge5yr';
+    return {
+      statusTone: 'op',
+      headline: needsBooster
+        ? `Give ${vaccineName} + TIG 250 units IM (immunocompromised)`
+        : 'Give TIG 250 units IM (immunocompromised)',
+      vaccine: needsBooster ? vaccineName : 'Not indicated (up to date)',
+      tig: 'TIG 250 units IM (HIV / severe immunodeficiency override)',
+      administrationNote:
+        'Per CDC guidelines, patients with HIV or severe immunodeficiency should receive TIG for all dirty/major wounds (including open fractures) regardless of prior vaccination history.',
+    };
+  }
+
   if (history === 'complete-ge5yr') {
     return {
       statusTone: 'relative',
@@ -272,7 +298,7 @@ export function evaluateTetanusProphylaxis(
       vaccine: vaccineName,
       tig: 'Not indicated',
       administrationNote:
-        'For tetanus-prone wounds, booster threshold is 5 years (not 10 years). TIG is unnecessary when ≥ 3 primary doses are documented.',
+        'For tetanus-prone wounds, booster threshold is 5 years (not 10 years). TIG is unnecessary when ≥ 3 primary doses are documented in immunocompetent patients.',
     };
   }
 
@@ -282,11 +308,12 @@ export function evaluateTetanusProphylaxis(
     vaccine: 'Not indicated (up to date)',
     tig: 'Not indicated',
     administrationNote:
-      'Patient has documented ≥ 3 doses with a booster within the past 5 years; protective immunity is adequate for this tetanus-prone open fracture.',
+      'Patient has documented ≥ 3 doses with a booster within the past 5 years; protective immunity is adequate for this tetanus-prone open fracture (assuming immunocompetent).',
   };
 }
 
 export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracturePlan {
+  const rawWeight = clampRawWeightKg(input.weightKg, input.patientGroup);
   const weight = clampWeightKg(input.weightKg, input.patientGroup);
   const isAdult = input.patientGroup === 'adult';
 
@@ -330,17 +357,17 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
         });
       }
     } else {
-      const cefazolinDose = weight >= 120 ? '3 g' : '2 g';
+      const isHighWeightCefazolin = rawWeight >= 120;
+      const cefazolinDose = isHighWeightCefazolin ? '3 g' : '2 g';
       primaryRegimen.push({
         id: 'adult-cefazolin',
         drug: 'Cefazolin',
         dose: cefazolinDose,
         routeAndInterval: 'IV q8h',
         role: 'Gram+',
-        note:
-          weight >= 120
-            ? 'Weight ≥ 120 kg: escalated from 2 g to 3 g IV q8h for adequate bone/tissue levels.'
-            : 'First-line Gram-positive prophylaxis (escalate to 3 g if weight ≥ 120 kg).',
+        note: isHighWeightCefazolin
+          ? 'Weight ≥ 120 kg: escalated from 2 g to 3 g IV q8h for adequate bone/tissue levels.'
+          : 'First-line Gram-positive prophylaxis (escalate to 3 g if weight ≥ 120 kg).',
       });
 
       if (input.mrsaRisk) {
@@ -358,25 +385,28 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
 
     // 2. Gram-negative coverage for Type III
     if (isTypeIII) {
+      const gentMg = roundToNearest(weight * 5, 20);
+      const obesityCaveat =
+        rawWeight > 100
+          ? ' Obesity caution (TBW > 100 kg): confirm adjusted body weight (AdjBW) dosing per pharmacy/ID protocol when TBW > 120% IBW.'
+          : '';
       if (input.severeBetaLactamAllergy) {
-        const gentMg = roundToNearest(weight * 5, 20);
         primaryRegimen.push({
           id: 'adult-gent-allergy',
           drug: 'Gentamicin',
           dose: `${formatMgOrG(gentMg)} (5 mg/kg)`,
           routeAndInterval: 'IV q24h',
           role: 'Gram-',
-          note: 'Extended-interval once-daily dosing (use Aztreonam 2 g IV q8h or Levofloxacin 750 mg IV q24h if CKD/elderly).',
+          note: `Extended-interval once-daily dosing (use Aztreonam 2 g IV q8h or Levofloxacin 750 mg IV q24h if CKD/elderly).${obesityCaveat}`,
         });
       } else {
-        const gentMg = roundToNearest(weight * 5, 20);
         primaryRegimen.push({
           id: 'adult-gent',
           drug: 'Gentamicin',
           dose: `${formatMgOrG(gentMg)} (5 mg/kg)`,
           routeAndInterval: 'IV q24h',
           role: 'Gram-',
-          note: 'Traditional Type III Gram-negative partner; check baseline creatinine (avoid in AKI/CKD).',
+          note: `Traditional Type III Gram-negative partner; check baseline creatinine (avoid in AKI/CKD).${obesityCaveat}`,
         });
       }
     }
@@ -444,7 +474,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
     // PEDIATRIC weight-based dosing with strict adult single-dose caps
     if (input.severeBetaLactamAllergy) {
       if (input.mrsaRisk) {
-        const vancMg = Math.min(1000, roundToNearest(weight * 15, 25));
+        const vancMg = Math.min(1000, roundPediatricMg(weight * 15, 25));
         primaryRegimen.push({
           id: 'peds-vanc-allergy',
           drug: 'Vancomycin',
@@ -454,7 +484,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
           note: 'Max 1 g/dose; beta-lactam allergy + MRSA coverage.',
         });
       } else {
-        const clindaMg = Math.min(900, roundToNearest(weight * 10, 25));
+        const clindaMg = Math.min(900, roundPediatricMg(weight * 10, 25));
         primaryRegimen.push({
           id: 'peds-clinda-allergy',
           drug: 'Clindamycin',
@@ -465,7 +495,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
         });
       }
     } else {
-      const cefMg = Math.min(2000, roundToNearest(weight * 30, 50));
+      const cefMg = Math.min(2000, roundPediatricMg(weight * 30, 50));
       primaryRegimen.push({
         id: 'peds-cefazolin',
         drug: 'Cefazolin',
@@ -476,7 +506,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
       });
 
       if (input.mrsaRisk) {
-        const vancMg = Math.min(1000, roundToNearest(weight * 15, 25));
+        const vancMg = Math.min(1000, roundPediatricMg(weight * 15, 25));
         primaryRegimen.push({
           id: 'peds-vanc-mrsa',
           drug: 'Vancomycin',
@@ -489,7 +519,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
     }
 
     if (isTypeIII) {
-      const gentMg = roundToNearest(weight * 2.5, 5);
+      const gentMg = roundPediatricMg(weight * 2.5, 5);
       primaryRegimen.push({
         id: 'peds-gent',
         drug: 'Gentamicin',
@@ -502,18 +532,21 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
 
     if (input.contamination === 'soil-farm') {
       if (input.severeBetaLactamAllergy) {
-        const metroMg = Math.min(500, roundToNearest(weight * 10, 25));
-        adjunctRegimen.push({
-          id: 'peds-metro-soil',
-          drug: 'Metronidazole',
-          dose: `${formatMgOrG(metroMg)} (10 mg/kg)`,
-          routeAndInterval: 'IV q8h',
-          role: 'Anaerobe',
-          note: 'Max 500 mg/dose; anaerobic/Clostridia coverage (omit if Clindamycin is already active).',
-        });
+        const hasClindamycin = primaryRegimen.some((r) => r.drug === 'Clindamycin');
+        if (!hasClindamycin) {
+          const metroMg = Math.min(500, roundPediatricMg(weight * 10, 25));
+          adjunctRegimen.push({
+            id: 'peds-metro-soil',
+            drug: 'Metronidazole',
+            dose: `${formatMgOrG(metroMg)} (10 mg/kg)`,
+            routeAndInterval: 'IV q8h',
+            role: 'Anaerobe',
+            note: 'Max 500 mg/dose; anaerobic/Clostridia coverage when Vancomycin is used instead of Clindamycin.',
+          });
+        }
       } else {
         const penUnits = Math.min(4_000_000, roundToNearest(weight * 50_000, 50_000));
-        const metroMg = Math.min(500, roundToNearest(weight * 10, 25));
+        const metroMg = Math.min(500, roundPediatricMg(weight * 10, 25));
         adjunctRegimen.push({
           id: 'peds-peng-soil',
           drug: 'Penicillin G (or Metronidazole)',
@@ -525,7 +558,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
       }
     } else if (input.contamination === 'freshwater') {
       if (input.severeBetaLactamAllergy) {
-        const ciproMg = Math.min(400, roundToNearest(weight * 10, 25));
+        const ciproMg = Math.min(400, roundPediatricMg(weight * 10, 25));
         adjunctRegimen.push({
           id: 'peds-cipro-fresh',
           drug: 'Ciprofloxacin',
@@ -535,7 +568,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
           note: 'Max 400 mg/dose; reserved for severe beta-lactam allergy in freshwater Aeromonas exposure.',
         });
       } else {
-        const ceftazMg = Math.min(2000, roundToNearest(weight * 50, 50));
+        const ceftazMg = Math.min(2000, roundPediatricMg(weight * 50, 50));
         adjunctRegimen.push({
           id: 'peds-ceftaz-fresh',
           drug: 'Ceftazidime (or Cefepime)',
@@ -546,7 +579,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
         });
       }
     } else if (input.contamination === 'saltwater') {
-      const doxyMg = Math.min(100, roundToNearest(weight * 2.2, 5));
+      const doxyMg = Math.min(100, roundPediatricMg(weight * 2.2, 5));
       adjunctRegimen.push({
         id: 'peds-doxy-salt',
         drug: 'Doxycycline',
@@ -555,8 +588,18 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
         role: 'Aquatic',
         note: 'Max 100 mg/dose; AAP supports short courses (< 21 d) in all ages for serious Vibrio infection.',
       });
-      if (!input.severeBetaLactamAllergy) {
-        const ceftazMg = Math.min(2000, roundToNearest(weight * 50, 50));
+      if (input.severeBetaLactamAllergy) {
+        const ciproMg = Math.min(400, roundPediatricMg(weight * 10, 25));
+        adjunctRegimen.push({
+          id: 'peds-cipro-salt-allergy',
+          drug: 'Ciprofloxacin',
+          dose: `${formatMgOrG(ciproMg)} (10 mg/kg)`,
+          routeAndInterval: 'IV q12h',
+          role: 'Aquatic',
+          note: 'Max 400 mg/dose; dual Gram-negative/Vibrio partner in severe beta-lactam allergy.',
+        });
+      } else {
+        const ceftazMg = Math.min(2000, roundPediatricMg(weight * 50, 50));
         adjunctRegimen.push({
           id: 'peds-ceftaz-salt',
           drug: 'Ceftazidime',
@@ -573,13 +616,19 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
     ? isAdult
       ? input.severeBetaLactamAllergy
         ? 'Renal-sparing Type III alternative in beta-lactam allergy: Vancomycin + Aztreonam 2 g IV q8h (or Levofloxacin 750 mg IV q24h).'
-        : 'Modern single-agent renal-sparing Type III alternatives: Ceftriaxone 2 g IV q24h OR Piperacillin-Tazobactam 4.5 g IV q6–8h (Pip-Tazo also covers soil anaerobes).'
+        : input.mrsaRisk
+          ? 'Renal-sparing Type III alternatives with MRSA risk: keep Vancomycin + add Ceftriaxone 2 g IV q24h OR Piperacillin-Tazobactam 4.5 g IV q6–8h (Pip-Tazo also covers soil anaerobes; neither covers MRSA alone).'
+          : 'Modern single-agent renal-sparing Type III alternatives: Ceftriaxone 2 g IV q24h OR Piperacillin-Tazobactam 4.5 g IV q6–8h (Pip-Tazo also covers soil anaerobes).'
       : input.severeBetaLactamAllergy
         ? 'Renal-sparing pediatric Type III alternative in beta-lactam allergy: Vancomycin + Aztreonam 30 mg/kg IV q8h (max 2 g).'
-        : `Single-agent pediatric Type III alternative: Piperacillin-Tazobactam ${formatMgOrG(Math.min(4500, roundToNearest(weight * 100, 100)))} (100 mg/kg pip) IV q6–8h or Ceftriaxone ${formatMgOrG(Math.min(2000, roundToNearest(weight * 50, 50)))} IV q24h.`
+        : input.mrsaRisk
+          ? `Pediatric Type III alternatives with MRSA risk: keep Vancomycin + add Piperacillin-Tazobactam ${formatMgOrG(Math.min(4000, roundToNearest(weight * 100, 100)))} pip component (100 mg/kg pip, max 4 g pip / 4.5 g total) IV q6–8h or Ceftriaxone ${formatMgOrG(Math.min(2000, roundToNearest(weight * 50, 50)))} IV q24h (neither covers MRSA alone).`
+          : `Single-agent pediatric Type III alternative: Piperacillin-Tazobactam ${formatMgOrG(Math.min(4000, roundToNearest(weight * 100, 100)))} pip component (100 mg/kg pip, max 4 g pip / 4.5 g total) IV q6–8h or Ceftriaxone ${formatMgOrG(Math.min(2000, roundToNearest(weight * 50, 50)))} IV q24h.`
     : isAdult
       ? 'Confirm exact institutional antibiogram; avoid delaying the first IV dose while awaiting radiographs or orthopedic arrival.'
-      : 'Pediatric Type I open fractures selected for non-operative ER washout still require immediate IV Cefazolin and orthopedic confirmation.';
+      : input.severeBetaLactamAllergy
+        ? 'Pediatric Type I open fractures selected for non-operative ER washout still require the selected immediate non-beta-lactam IV antibiotic and orthopedic confirmation.'
+        : 'Pediatric Type I open fractures selected for non-operative ER washout still require immediate IV Cefazolin and orthopedic confirmation.';
 
   const erBedsideSteps: string[] = [
     'Administer first IV antibiotic dose immediately (target < 60 minutes from arrival) and verify tetanus status.',
@@ -607,6 +656,7 @@ export function evaluateOpenFracturePlan(input: OpenFractureInput): OpenFracture
       input.tetanusHistory,
       input.patientGroup,
       input.pediatricUnder7,
+      input.severelyImmunocompromised ?? false,
     ),
     erBedsideSteps,
     vascularStatAlert: effectiveGrade === 'IIIC',

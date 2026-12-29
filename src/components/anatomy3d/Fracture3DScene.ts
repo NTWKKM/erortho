@@ -86,6 +86,7 @@ export interface Fracture3DSceneOptions {
   onForcesChange?: (forces: ForceArrowMeta[]) => void;
   onProjectedForces?: (forces: ProjectedForceArrow[]) => void;
   onWebGLContextLost?: () => void;
+  onWebGLContextRestored?: () => void;
   onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
 }
 
@@ -100,6 +101,7 @@ export class Fracture3DScene {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private envTexture: THREE.Texture | null = null;
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
@@ -141,6 +143,8 @@ export class Fracture3DScene {
   private onLabelsChange?: (labels: AnatomyLabelAnchor[]) => void;
   private onForcesChange?: (forces: ForceArrowMeta[]) => void;
   private onProjectedForces?: (forces: ProjectedForceArrow[]) => void;
+  private onContextLost: (e: Event) => void;
+  private onContextRestored: () => void;
   private onAnatomySourceChange?: (source: 'real' | 'procedural') => void;
   private loadToken = 0;
   private projVec = new THREE.Vector3();
@@ -186,7 +190,8 @@ export class Fracture3DScene {
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const roomEnv = new RoomEnvironment();
-      this.envTexture = pmrem.fromScene(roomEnv, 0.04).texture;
+      this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
+      this.envTexture = this.envRenderTarget.texture;
       this.scene.environment = this.envTexture;
       this.scene.environmentIntensity = this.isDark ? 0.55 : 0.26;
       roomEnv.dispose();
@@ -195,11 +200,15 @@ export class Fracture3DScene {
       // Non-fatal fallback if PMREM fails on constrained drivers
     }
 
-    const onContextLost = (e: Event) => {
+    this.onContextLost = (e: Event) => {
       e.preventDefault();
       options.onWebGLContextLost?.();
     };
-    this.renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    this.onContextRestored = () => {
+      options.onWebGLContextRestored?.();
+    };
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored, false);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !this.isSoftwareGl;
@@ -349,7 +358,7 @@ export class Fracture3DScene {
     const oldMats = this.materials;
     this.materials = createAnatomyMaterials(isDark);
     if (this.currentTopic && this.currentProfile) {
-      this.setFracture(this.currentTopic, this.currentProfile);
+      this.setFracture(this.currentTopic, this.currentProfile, true);
     }
     oldMats.dispose();
   }
@@ -516,7 +525,11 @@ export class Fracture3DScene {
     this.onLabelsChange?.(labels);
   }
 
-  public setFracture(topic: Topic3DConfig, profile: Subtype3DProfile): void {
+  public setFracture(
+    topic: Topic3DConfig,
+    profile: Subtype3DProfile,
+    preserveCamera = false,
+  ): void {
     this.currentTopic = topic;
     this.currentProfile = profile;
     const token = ++this.loadToken;
@@ -566,6 +579,7 @@ export class Fracture3DScene {
       topic.archetype,
       profile.fracturePlaneY,
       this.materials,
+      profile.fracturePlaneX ?? profile.primaryCutOrigin?.[0],
     );
     this.hardwareGroup.visible = this.showFixation && profile.fixation !== 'none';
     this.orientationGroup.add(this.hardwareGroup);
@@ -631,7 +645,9 @@ export class Fracture3DScene {
     this.currentDisplacement = this.showFixation ? 0 : this.targetDisplacement;
     this.currentGap = this.showFixation ? 0 : this.targetGap;
     this.applyDisplacement(this.currentDisplacement, this.currentGap);
-    this.setCameraPreset(this.currentPreset);
+    if (!preserveCamera) {
+      this.setCameraPreset(this.currentPreset);
+    }
   }
 
   public setRenderMode(mode: RenderMode): void {
@@ -1051,6 +1067,8 @@ export class Fracture3DScene {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     if (this.swTimerId !== null) clearTimeout(this.swTimerId);
     this.resizeObserver.disconnect();
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost, false);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.onContextRestored, false);
     this.controls.dispose();
     this.clearForceArrows();
     if (this.boneAssembly) {
@@ -1064,7 +1082,10 @@ export class Fracture3DScene {
       });
     }
     this.clearGroup(this.neurovascularGroup);
+    this.envRenderTarget?.dispose();
+    this.envRenderTarget = null;
     this.envTexture?.dispose();
+    this.envTexture = null;
     this.materials.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

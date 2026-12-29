@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -70,8 +70,12 @@ export function OpenFractureModal({
   const [pediatricUnder7, setPediatricUnder7] = useState<boolean>(false);
   const [severeBetaLactamAllergy, setSevereBetaLactamAllergy] = useState<boolean>(false);
   const [mrsaRisk, setMrsaRisk] = useState<boolean>(false);
+  const [severelyImmunocompromised, setSeverelyImmunocompromised] = useState<boolean>(false);
   const [contamination, setContamination] = useState<ContaminationType>('standard');
   const [tetanusHistory, setTetanusHistory] = useState<TetanusHistory>('complete-ge5yr');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const gradeButtonRefs = useRef<Partial<Record<GustiloGrade, HTMLButtonElement | null>>>({});
 
   // Sync cohort when modal opens
   useEffect(() => {
@@ -81,46 +85,93 @@ export function OpenFractureModal({
     if (initialPatientGroup === 'adult') setPediatricUnder7(false);
   }, [isOpen, initialPatientGroup]);
 
-  // Close on Escape and lock body scroll while open
+  // Close on Escape, trap focus inside dialog, restore focus on close, and lock body scroll
   useEffect(() => {
     if (!isOpen) return;
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const FOCUSABLE_SELECTOR =
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const focusFirst = () => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    };
+    const rafId = window.requestAnimationFrame(focusFirst);
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      if (openerRef.current && document.contains(openerRef.current)) {
+        openerRef.current.focus();
+      }
     };
   }, [isOpen, onClose]);
 
-  const parsedWeight = Number(weightInput);
+  const trimmedWeight = weightInput.trim();
+  const parsedWeight = trimmedWeight === '' ? NaN : Number(trimmedWeight);
+  const isWeightInvalid = !Number.isFinite(parsedWeight) || parsedWeight <= 0;
+  const effectiveWeightKg = isWeightInvalid ? (patientGroup === 'adult' ? 75 : 25) : parsedWeight;
 
   const plan = useMemo(
     () =>
       evaluateOpenFracturePlan({
         grade,
         patientGroup,
-        weightKg: parsedWeight,
+        weightKg: effectiveWeightKg,
         pediatricUnder7,
         severeBetaLactamAllergy,
         mrsaRisk,
+        severelyImmunocompromised,
         contamination,
         tetanusHistory,
       }),
     [
       grade,
       patientGroup,
-      parsedWeight,
+      effectiveWeightKg,
       pediatricUnder7,
       severeBetaLactamAllergy,
       mrsaRisk,
+      severelyImmunocompromised,
       contamination,
       tetanusHistory,
     ],
@@ -141,6 +192,7 @@ export function OpenFractureModal({
     setPediatricUnder7(false);
     setSevereBetaLactamAllergy(false);
     setMrsaRisk(false);
+    setSeverelyImmunocompromised(false);
     setContamination('standard');
     setTetanusHistory('complete-ge5yr');
   }
@@ -150,10 +202,12 @@ export function OpenFractureModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="open-fx-modal-title"
       data-testid="open-fracture-modal"
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-pacs-bg/75 p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -261,6 +315,9 @@ export function OpenFractureModal({
                       const active = grade === g.grade;
                       return (
                         <button
+                          ref={(el) => {
+                            gradeButtonRefs.current[g.grade] = el;
+                          }}
                           key={g.grade}
                           type="button"
                           aria-pressed={active}
@@ -343,13 +400,17 @@ export function OpenFractureModal({
                       <div className="relative flex items-center">
                         <input
                           type="number"
-                          inputMode="numeric"
+                          inputMode="decimal"
+                          step="any"
                           min={patientGroup === 'adult' ? 35 : 4}
-                          max={patientGroup === 'adult' ? 200 : 80}
+                          max={200}
                           value={weightInput}
                           onChange={(e) => setWeightInput(e.target.value)}
                           aria-label="Patient body weight in kilograms"
-                          className="num h-8 w-20 rounded-control border border-rule bg-paper px-2.5 pr-7 text-sm font-medium text-ink focus:border-accent focus:outline-none"
+                          aria-invalid={isWeightInvalid}
+                          className={`num h-8 w-20 rounded-control border bg-paper px-2.5 pr-7 text-sm font-medium text-ink focus:border-accent focus:outline-none ${
+                            isWeightInvalid ? 'border-status-op' : 'border-rule'
+                          }`}
                         />
                         <span className="pointer-events-none absolute right-2 text-xs text-muted">
                           kg
@@ -359,7 +420,7 @@ export function OpenFractureModal({
 
                     <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Weight presets">
                       {weightPresets.map((w) => {
-                        const isPreset = plan.clampedWeightKg === w;
+                        const isPreset = !isWeightInvalid && plan.clampedWeightKg === w;
                         return (
                           <button
                             key={w}
@@ -377,6 +438,13 @@ export function OpenFractureModal({
                       })}
                     </div>
                   </div>
+
+                  {isWeightInvalid && (
+                    <p role="alert" className="text-xs font-medium text-status-op">
+                      Enter a valid positive weight in kg to calculate patient-specific IV antibiotic
+                      doses.
+                    </p>
+                  )}
 
                   {patientGroup === 'pediatric' && (
                     <label className="flex cursor-pointer items-center gap-2.5 border-t border-rule pt-2.5 text-xs text-ink">
@@ -430,6 +498,22 @@ export function OpenFractureModal({
                       <span>MRSA risk / colonized</span>
                     </label>
                   </div>
+
+                  <label
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-control border px-3 py-2 text-xs font-medium transition-colors ${
+                      severelyImmunocompromised
+                        ? 'border-status-op/45 bg-status-op-bg text-status-op'
+                        : 'border-rule bg-paper text-ink hover:border-rule-2'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={severelyImmunocompromised}
+                      onChange={(e) => setSeverelyImmunocompromised(e.target.checked)}
+                      className="h-4 w-4 shrink-0 rounded-control accent-status-op"
+                    />
+                    <span>HIV / severe immunodeficiency (always give TIG)</span>
+                  </label>
 
                   <div className="space-y-1.5 border-t border-rule pt-3">
                     <div className="text-xs font-medium text-muted">Environmental contamination</div>
@@ -565,10 +649,23 @@ export function OpenFractureModal({
                 )}
 
                 {/* IV Antibiotic Regimen Card */}
-                <section
-                  data-testid="open-fx-regimen"
-                  className="overflow-hidden border-t border-rule bg-paper-2"
-                >
+                {isWeightInvalid ? (
+                  <section
+                    data-testid="open-fx-regimen"
+                    role="alert"
+                    className="rounded-control border border-status-op/40 bg-status-op-bg px-4 py-4 text-sm text-status-op"
+                  >
+                    <p className="font-semibold">Patient weight required for dosing</p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink">
+                      Enter a valid positive body weight (kg) above before generating
+                      patient-specific IV antibiotic doses.
+                    </p>
+                  </section>
+                ) : (
+                  <section
+                    data-testid="open-fx-regimen"
+                    className="overflow-hidden border-t border-rule bg-paper-2"
+                  >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-3">
                     <div>
                       <h3 className="text-sm font-medium text-ink">
@@ -643,6 +740,7 @@ export function OpenFractureModal({
                     {plan.alternativeRegimenNote}
                   </div>
                 </section>
+                )}
 
                 {/* Tetanus Prophylaxis Card */}
                 <section
@@ -800,6 +898,9 @@ export function OpenFractureModal({
                             onClick={() => {
                               setGrade(g.grade);
                               setActiveTab('builder');
+                              window.requestAnimationFrame(() => {
+                                gradeButtonRefs.current[g.grade]?.focus();
+                              });
                             }}
                             className="inline-flex items-center gap-1 rounded-control border border-rule-2 bg-paper px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                           >
@@ -837,12 +938,16 @@ export function OpenFractureModal({
                       <span className="col-span-4 font-semibold text-status-relative">
                         Yes (Booster)
                       </span>
-                      <span className="col-span-3 text-muted">No</span>
+                      <span className="col-span-3 text-muted">
+                        No <span className="text-status-op">(Yes if HIV/immunocomp.)</span>
+                      </span>
                     </div>
                     <div className="grid grid-cols-12 gap-2 pt-2 text-ink">
                       <span className="col-span-5">≥ 3 doses, &lt; 5 yrs ago</span>
                       <span className="col-span-4 text-status-nonop">No</span>
-                      <span className="col-span-3 text-muted">No</span>
+                      <span className="col-span-3 text-muted">
+                        No <span className="text-status-op">(Yes if HIV/immunocomp.)</span>
+                      </span>
                     </div>
                   </div>
                 </section>

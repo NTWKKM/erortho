@@ -110,7 +110,9 @@ export function DetailPanel({ topic, isDark, requestedTab }: DetailPanelProps) {
             >
               <AlertOctagon className={`h-3.5 w-3.5 shrink-0 ${risk.textClass}`} aria-hidden="true" />
               <span>Red flags</span>
-              <span className={`text-[11px] ${risk.textClass}`}>{risk.label}</span>
+              <span className={`text-[11px] ${risk.textClass}`}>
+                (Compartment risk: {risk.label})
+              </span>
             </button>
 
             <button
